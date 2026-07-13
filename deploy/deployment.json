@@ -1,0 +1,11 @@
+{
+  "network": "testnet_bradbury",
+  "chain_id": 4221,
+  "rpc": "https://rpc-bradbury.genlayer.com",
+  "contract_address": "0x6436d618Df1D2bF4a5b222384341B9B1e3a95Df4",
+  "deploy_tx_evm": "0x02b66e7070f453a469240a7a3e641a3b89617c03864473a3097eea41945e02b1",
+  "deploy_block": 14498327,
+  "deployer": "0x456Ccff0d33463E1834F724C5C5971D6cff6f1dc",
+  "deploy_status": "ACCEPTED",
+  "deploy_consensus": "5/5 AGREE"
+}
