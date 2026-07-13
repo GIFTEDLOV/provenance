@@ -1,0 +1,42 @@
+# --- Secrets (NEVER commit) ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Node / frontend ---
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# --- Deploy / hosting ---
+.vercel/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# --- Local scratch ---
+*.log
+lint_result.txt
+test_output.txt
+
+# Cross-project personal template — not an artifact of this app.
+# (provenance-blueprint.md IS committed: it is this app's locked spec.)
+pro-repo-template.md
