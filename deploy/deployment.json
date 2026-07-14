@@ -2,10 +2,22 @@
   "network": "testnet_bradbury",
   "chain_id": 4221,
   "rpc": "https://rpc-bradbury.genlayer.com",
-  "contract_address": "0x6436d618Df1D2bF4a5b222384341B9B1e3a95Df4",
-  "deploy_tx_evm": "0x02b66e7070f453a469240a7a3e641a3b89617c03864473a3097eea41945e02b1",
-  "deploy_block": 14498327,
+  "contract_address": "0x1d0034c27bA7491B96491d6Bc3896229F22209F4",
+  "deploy_tx": "0xc883f662996370b0716557909356a1cd9ca68abd8c85dfa8dd869da1ed1b54be",
   "deployer": "0x456Ccff0d33463E1834F724C5C5971D6cff6f1dc",
+  "deployed_at": "2026-07-14T13:25:37.543866Z",
+  "source_commit": "47297d27d333a00d6fe458adb54f4348aab48648",
+  "source_sha256": "20e3fcf340a876bfd4a7430ee101d2c99937c28db821b35c9abc965e1829cf80",
   "deploy_status": "ACCEPTED",
-  "deploy_consensus": "5/5 AGREE"
+  "previous_deployments": [
+    {
+      "contract_address": "0x6436d618Df1D2bF4a5b222384341B9B1e3a95Df4",
+      "deploy_tx": "0xba2b49f8435418b7f5170506e77149a9ce439b07a62bb45335db08fd4568b8eb",
+      "deploy_tx_evm": "0x02b66e7070f453a469240a7a3e641a3b89617c03864473a3097eea41945e02b1",
+      "source_commit": "ccde56a",
+      "source_sha256": "9b9f8176775a3508dfe86ceab3e4cfa2b96290661e04fe165b9b2a53f0e7bb0d",
+      "deploy_status": "ACCEPTED",
+      "note": "v1 \u2014 pre-fix. run_nondet + leaders_res.data bug; leader-error path was dead code."
+    }
+  ]
 }
