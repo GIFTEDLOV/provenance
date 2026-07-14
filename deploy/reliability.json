@@ -1,0 +1,245 @@
+{
+  "contract": "0x1d0034c27bA7491B96491d6Bc3896229F22209F4",
+  "max_attempts": 3,
+  "repos": [
+    {
+      "repo": "https://github.com/GIFTEDLOV/vantadrop",
+      "attempts": [
+        {
+          "attempt": 1,
+          "genlayer_tx": "0x039a5a5ad3631ed67066afecf34b5bb0603f22ad9c774536afa3d14e50a949d9",
+          "status": "ACCEPTED",
+          "result": "AGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "votes": [
+            "AGREE",
+            "AGREE",
+            "AGREE",
+            "TIMEOUT",
+            "AGREE"
+          ],
+          "n_agree": 4,
+          "n_timeout": 1,
+          "n_violation": 0,
+          "elapsed_s": 39,
+          "raw_status": null,
+          "lifecycle_states": [
+            "PROPOSING",
+            "COMMITTING",
+            "ACCEPTED"
+          ],
+          "committed": true
+        }
+      ],
+      "committed": true,
+      "stored": {
+        "check_id": "1",
+        "epoch": "",
+        "most_resembles_id": "",
+        "most_resembles_url": "",
+        "reasoning": "The registry is empty, so there are no registered projects to compare against. VantaDrop's combination of FHE-based confidentiality, TokenOps SDK, ERC-7984, and a public metadata registry is a novel integration not previously recorded.",
+        "registered": true,
+        "repo_url": "github.com/giftedlov/vantadrop",
+        "similarity_score": 0,
+        "submitter": "0x456Ccff0d33463E1834F724C5C5971D6cff6f1dc",
+        "verdict": "ORIGINAL"
+      }
+    },
+    {
+      "repo": "https://github.com/GIFTEDLOV/cipherwrap",
+      "attempts": [
+        {
+          "attempt": 1,
+          "genlayer_tx": "0x486542bc46bc03578591608f7ffb9bbef05a799568ce6f322c2cb3dc9199b18e",
+          "status": "ACCEPTED",
+          "result": "AGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "votes": [
+            "AGREE",
+            "AGREE",
+            "AGREE",
+            "AGREE",
+            "AGREE"
+          ],
+          "n_agree": 5,
+          "n_timeout": 0,
+          "n_violation": 0,
+          "elapsed_s": 39,
+          "raw_status": null,
+          "lifecycle_states": [
+            "PROPOSING",
+            "COMMITTING",
+            "ACCEPTED"
+          ],
+          "committed": true
+        }
+      ],
+      "committed": true,
+      "stored": {
+        "check_id": "2",
+        "epoch": "",
+        "most_resembles_id": "",
+        "most_resembles_url": "",
+        "reasoning": "The candidate's core idea and infrastructure are distinct from VantaDrop. VantaDrop is a system for confidential token distributions (airdrops/vesting) using FHE to encrypt allocation amounts. CipherWrap is a user interface for interacting with an existing registry of confidential token wrappers to perform wrap/unwrap operations and view balances. Both use Zama's FHE technology and ERC-7984 tokens, but their purposes (distribution vs. token conversion interface), key mechanics, and core architectural components (custom registry for distributions vs. frontend for an existing wrapper registry) are fundamentally different. They share a category (confidential token applications) but are not copies.",
+        "registered": true,
+        "repo_url": "github.com/giftedlov/cipherwrap",
+        "similarity_score": 150,
+        "submitter": "0x456Ccff0d33463E1834F724C5C5971D6cff6f1dc",
+        "verdict": "ORIGINAL"
+      }
+    },
+    {
+      "repo": "https://github.com/GIFTEDLOV/genlayer-social-data",
+      "attempts": [
+        {
+          "attempt": 1,
+          "genlayer_tx": "0x7341618bfc5908cb060f9af8818c435afe411038fd73cdb03280938aba0a7e31",
+          "status": "ACCEPTED",
+          "result": "AGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "votes": [
+            "AGREE",
+            "AGREE",
+            "AGREE",
+            "AGREE",
+            "TIMEOUT"
+          ],
+          "n_agree": 4,
+          "n_timeout": 1,
+          "n_violation": 0,
+          "elapsed_s": 1047,
+          "raw_status": null,
+          "lifecycle_states": [
+            "PENDING",
+            "PROPOSING",
+            "COMMITTING",
+            "ACCEPTED"
+          ],
+          "committed": true
+        }
+      ],
+      "committed": true,
+      "stored": {
+        "check_id": "3",
+        "epoch": "",
+        "most_resembles_id": "",
+        "most_resembles_url": "",
+        "reasoning": "The candidate project's core idea and infrastructure are distinct from the registered projects. VantaDrop and CipherWrap focus on confidential token distributions and frontend applications for discovering and decrypting confidential tokens, respectively. In contrast, GenLayer Social Data is a library for fetching and analyzing public social media data, with no overlap in its core idea or infrastructure. The use of different programming languages, APIs, and storage types further supports the conclusion that GenLayer Social Data is an original project.",
+        "registered": true,
+        "repo_url": "github.com/giftedlov/genlayer-social-data",
+        "similarity_score": 0,
+        "submitter": "0x456Ccff0d33463E1834F724C5C5971D6cff6f1dc",
+        "verdict": "ORIGINAL"
+      }
+    },
+    {
+      "repo": "https://github.com/GIFTEDLOV/genlayer-price-feed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "genlayer_tx": "0x0874afba5bb8855e37734e7ed1a4ba166a12c0ab60e16b14eef3e535f59000fa",
+          "status": "LEADER_TIMEOUT",
+          "result": "IDLE",
+          "execution": "FINISHED_WITH_ERROR",
+          "votes": [
+            "NOT_VOTED",
+            "NOT_VOTED",
+            "NOT_VOTED",
+            "NOT_VOTED",
+            "NOT_VOTED"
+          ],
+          "n_agree": 0,
+          "n_timeout": 0,
+          "n_violation": 0,
+          "elapsed_s": 30,
+          "raw_status": null,
+          "lifecycle_states": [
+            "PROPOSING",
+            "REVEALING",
+            "LEADER_TIMEOUT"
+          ],
+          "committed": false,
+          "retry_decision": {
+            "retry": true,
+            "category": "retryable_terminal",
+            "reason": "terminal Bradbury failure (LEADER_TIMEOUT) with nothing committed"
+          }
+        },
+        {
+          "attempt": 2,
+          "genlayer_tx": "0xe72994f93130a31bd78fb4a4a05d23e62b6576ad063e16c276e162826606febf",
+          "status": "ACCEPTED",
+          "result": "AGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "votes": [
+            "AGREE",
+            "AGREE",
+            "AGREE",
+            "AGREE",
+            "AGREE"
+          ],
+          "n_agree": 5,
+          "n_timeout": 0,
+          "n_violation": 0,
+          "elapsed_s": 36,
+          "raw_status": null,
+          "lifecycle_states": [
+            "PROPOSING",
+            "COMMITTING",
+            "ACCEPTED"
+          ],
+          "committed": true
+        }
+      ],
+      "committed": true,
+      "stored": {
+        "check_id": "4",
+        "epoch": "",
+        "most_resembles_id": "",
+        "most_resembles_url": "",
+        "reasoning": "The candidate project is a price feed oracle for cryptocurrency data, while the registered projects are about confidential token distributions (VantaDrop), confidential token discovery (CipherWrap), and social data fetching (GenLayer Social Data). None share the same core idea (crypto price fetching vs. confidential tokens or social data) or infrastructure (CoinGecko API vs. TokenOps/Zama FHEVM or GitHub/Reddit/HN APIs). The candidate is in the same general category as GenLayer Social Data (both are helper libraries for GenLayer), but the specific idea and mechanics are distinct: fetching crypto prices vs. social reputation scores.",
+        "registered": true,
+        "repo_url": "github.com/giftedlov/genlayer-price-feed",
+        "similarity_score": 0,
+        "submitter": "0x456Ccff0d33463E1834F724C5C5971D6cff6f1dc",
+        "verdict": "ORIGINAL"
+      }
+    },
+    {
+      "repo": "https://github.com/GIFTEDLOV/SealRoll",
+      "attempts": [
+        {
+          "attempt": 1,
+          "genlayer_tx": "0xf4c31bd05f1ec193184f5e56dc9521564198b711d04d1df89a8f8bf419c583b2",
+          "status": "ACCEPTED",
+          "result": "AGREE",
+          "execution": "FINISHED_WITH_RETURN",
+          "votes": [
+            "AGREE",
+            "AGREE",
+            "TIMEOUT",
+            "AGREE",
+            "DETERMINISTIC_VIOLATION"
+          ],
+          "n_agree": 3,
+          "n_timeout": 1,
+          "n_violation": 1,
+          "elapsed_s": 32,
+          "raw_status": null,
+          "lifecycle_states": [
+            "PROPOSING",
+            "COMMITTING",
+            "ACCEPTED"
+          ],
+          "committed": false,
+          "retry_decision": {
+            "retry": false,
+            "category": "already_committed",
+            "reason": "a check is already stored for this URL"
+          }
+        }
+      ],
+      "committed": false
+    }
+  ]
+}

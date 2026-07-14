@@ -150,3 +150,26 @@ def test_all_four_conditions_must_hold_for_a_retry():
         {"other_attempt_unresolved": True},    # (4) an earlier attempt is unresolved
     ):
         assert should_retry(**{**ok, **broken}).retry is False, broken
+
+
+# --- stored-check decoding: "absent" vs "unknown" ------------------------------------------------
+
+def test_user_error_bytes_decode_to_no_check_meaning_absent():
+    """gen_call returns a contract UserError as raw ReturnData bytes. Decoding it is what lets us
+    distinguish 'definitely no check stored' (submit is safe) from 'read failed' (must not submit)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    from reliability_run import _decode_user_error
+
+    raw = ("execution failed: &genvm.VMResult{Kind:0x1, ReturnData:[]uint8{"
+           + ", ".join(hex(b) for b in b"..data\x8c\x02[EXPECTED] No check for this repo")
+           + "}}")
+    assert "No check for this repo" in _decode_user_error(raw)
+
+
+def test_a_node_read_outage_does_not_decode_as_absent():
+    """'failed to get contract state' carries no ReturnData: it means UNKNOWN, never 'absent'."""
+    from reliability_run import _decode_user_error
+    outage = ("GenLayerError: gen_call failed (code=-32000): execution failed: failed to get "
+              "contract state: getting latest accepted transaction")
+    assert _decode_user_error(outage) == ""
+    assert "No check for this repo" not in _decode_user_error(outage)
