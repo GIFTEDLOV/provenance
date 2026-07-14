@@ -73,9 +73,9 @@ export function TransactionCard({
       : "border-accent/40";
 
   return (
-    <article className={`panel border ${tone} p-5`} aria-live="polite">
+    <article className={`panel min-w-0 border ${tone} p-5`} aria-live="polite">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="label">Repository</p>
           <p className="truncate font-mono text-sm text-mist-100">{history.repoUrl}</p>
         </div>

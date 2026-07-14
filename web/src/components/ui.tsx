@@ -7,12 +7,12 @@ import type { Verdict } from "@/lib/types";
 
 export function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/" className="group inline-flex items-center gap-2.5" aria-label="PROVENANCE home">
+    <Link href="/" className="group inline-flex min-w-0 shrink items-center gap-2 sm:gap-2.5" aria-label="PROVENANCE home">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M12 2 3 6.5v6c0 5 3.8 8.4 9 9.5 5.2-1.1 9-4.5 9-9.5v-6L12 2Z" stroke="#6ea8fe" strokeWidth="1.6" />
         <path d="m8 12 2.8 2.8L16 9.5" stroke="#3ddc97" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="font-mono text-[15px] font-bold tracking-[0.22em] text-mist-100">
+      <span className="font-mono text-[13px] font-bold tracking-[0.14em] text-mist-100 sm:text-[15px] sm:tracking-[0.22em]">
         PROVENANCE
       </span>
       {!compact && (

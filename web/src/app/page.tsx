@@ -21,6 +21,10 @@ const POLL_MS = 6000;
 export default function HomePage() {
   const [input, setInput] = useState("");
   const [account, setAccount] = useState<string | null>(null);
+  // Resolved AFTER mount. Calling hasWallet() during render would make the server (no window)
+  // and the client disagree, and React would throw away the hydrated tree — taking any in-flight
+  // submission state with it.
+  const [walletInstalled, setWalletInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -39,8 +43,17 @@ export default function HomePage() {
   // A refresh must never lose an unresolved transaction: it is what stops us offering a
   // submission that could double-register a repository.
   useEffect(() => {
-    setHistories(allHistories());
+    const restored = allHistories();
+    setHistories(restored);
+    setWalletInstalled(hasWallet());
     void currentAccount().then(setAccount);
+
+    // Resolve the stored check for EVERY restored repo immediately — including ones whose last
+    // attempt already failed. Without this the retry control could never authorise itself, because
+    // its fourth condition (stored check DEFINITELY absent) would sit forever at "unknown".
+    void Promise.all(
+      restored.map(async (h) => [h.normalized, await readStoredCheck(h.repoUrl)] as const),
+    ).then((pairs) => setStoredByRepo(Object.fromEntries(pairs)));
   }, []);
 
   /* ------------------------------------------------------------ public reads */
@@ -86,7 +99,16 @@ export default function HomePage() {
       for (const h of histories) {
         const last = h.attempts.at(-1);
         if (!last?.txId) continue;
-        if (last.lifecycle === "accepted" || last.lifecycle === "terminal_failure") continue;
+
+        if (last.lifecycle === "accepted") continue;
+
+        // A terminal FAILURE still needs its stored check re-read: that is the condition the retry
+        // control waits on, and it is exactly what stays "unknown" through a read outage.
+        if (last.lifecycle === "terminal_failure") {
+          const stored = await readStoredCheck(h.repoUrl);
+          setStoredByRepo((s) => ({ ...s, [h.normalized]: stored }));
+          continue;
+        }
 
         const tx = await readTransaction(last.txId);
         const patch: Partial<Attempt> = { tx, lifecycle: lifecycleFor(tx.status, last.lifecycle) };
@@ -248,7 +270,7 @@ export default function HomePage() {
                   onClick={() => void connectWallet().then(setAccount).catch((e) => setSubmitError(e.message))}
                   className="btn-ghost"
                 >
-                  {hasWallet() ? "Connect wallet" : "Install MetaMask or Rabby"}
+                  {walletInstalled ? "Connect wallet" : "Install MetaMask or Rabby"}
                 </button>
               )}
             </div>
@@ -290,7 +312,7 @@ export default function HomePage() {
       {histories.length > 0 && (
         <section>
           <h2 className="mb-3 text-lg font-semibold text-mist-100">Your checks</h2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid min-w-0 gap-4 md:grid-cols-2">
             {histories.map((h) => (
               <TransactionCard
                 key={h.normalized}

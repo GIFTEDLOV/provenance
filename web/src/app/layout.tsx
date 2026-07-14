@@ -23,14 +23,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <header className="sticky top-0 z-40 border-b border-ink-700/70 bg-ink-950/80 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3.5 sm:gap-4 sm:px-5">
             <Wordmark />
             <nav className="flex items-center gap-1" aria-label="Main">
               {NAV.map((n) => (
                 <Link
                   key={n.href}
                   href={n.href}
-                  className="rounded-lg px-3 py-1.5 text-sm text-mist-300 transition-colors hover:bg-ink-800 hover:text-mist-100"
+                  className="rounded-lg px-2 py-1.5 text-sm text-mist-300 transition-colors hover:bg-ink-800 hover:text-mist-100 sm:px-3"
                 >
                   {n.label}
                 </Link>
