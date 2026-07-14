@@ -9,8 +9,12 @@ already in the registry, reach consensus, and write a permanent verdict to GenLa
 
 `ORIGINAL` · `DERIVATIVE` · `LIKELY_COPY`
 
+**Live app:** https://provenance-virid-six.vercel.app
+**Source:** https://github.com/GIFTEDLOV/provenance
 **Production contract:** [`0x1d0034c27bA7491B96491d6Bc3896229F22209F4`](https://explorer-bradbury.genlayer.com/)
-**Chain:** GenLayer Testnet Bradbury (`4221`)
+**Chain:** GenLayer Testnet Bradbury (`4221`) · **Release:** `v1.0.0`
+
+**Submission package:** [`submission/`](./submission/README.md)
 
 </div>
 
