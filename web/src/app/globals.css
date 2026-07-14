@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+
+body {
+  background:
+    radial-gradient(1100px 600px at 15% -10%, rgba(110,168,254,0.10), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgba(61,220,151,0.06), transparent 55%),
+    #08090c;
+  color: #d3d9e6;
+  -webkit-font-smoothing: antialiased;
+}
+
+*:focus-visible {
+  outline: 2px solid #6ea8fe;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@layer components {
+  .panel { @apply rounded-xl border border-ink-700 bg-ink-900/70 backdrop-blur; }
+  .label { @apply text-[11px] font-medium uppercase tracking-[0.14em] text-mist-400; }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold
+           transition-colors disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary { @apply btn bg-accent text-ink-950 hover:bg-[#8bbcff]; }
+  .btn-ghost { @apply btn border border-ink-600 text-mist-200 hover:border-mist-400 hover:text-mist-100; }
+  .skeleton { @apply animate-pulse rounded bg-ink-700/60; }
+}
