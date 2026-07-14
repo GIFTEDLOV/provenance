@@ -1,0 +1,6 @@
+{
+  "noop":    {"chars": 0,     "sha256": "n/a — no LLM call"},
+  "tiny":    {"chars": 1000,  "sha256": "8bd4274987a95bfbc06c25b69389314c92006186588aa0fa2c662e2f4da36af9"},
+  "compact": {"chars": 3086,  "sha256": "eca6ad8515f49e0aa685da102897ef1fd03b260467ba4fe508c92c641454a308"},
+  "full":    {"chars": 13646, "sha256": "df097206698ab195f5858ec6e38a33b021d0790d1f7073daabd792591fcf28d6"}
+}
