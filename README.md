@@ -154,7 +154,8 @@ exactly once, with correct stored state and no duplicate registration.
 
 ### Controlled retry policy
 
-A retry is permitted **only** when all four hold:
+**When a transaction is confirmed terminal and no verdict was stored, it can be retried safely.**
+Concretely, a retry is permitted **only** when all four hold:
 
 1. the previous transaction is in a genuine **terminal failure** state;
 2. it **did not commit**;

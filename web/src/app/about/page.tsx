@@ -62,8 +62,8 @@ export default function AboutPage() {
         <p>
           <strong className="text-mist-100">Checks can take minutes, and can fail.</strong>{" "}
           Bradbury&apos;s transaction completion is intermittent and time-correlated: a transaction can
-          time out before any validator votes, regardless of how much work it does. When that
-          happens nothing is committed, and you may safely retry.
+          time out before any validator votes, regardless of how much work it does. When a
+          transaction is confirmed terminal and no verdict was stored, it can be retried safely.
         </p>
         <p>
           <strong className="text-mist-100">A retry is never automatic.</strong> We only offer one
@@ -72,8 +72,8 @@ export default function AboutPage() {
           unreadable state is not an empty one, and guessing could register a repository twice.
         </p>
         <p>
-          <strong className="text-mist-100">The score is informational.</strong> It is the
-          leader&apos;s number. Do not read it as an agreed measurement.
+          <strong className="text-mist-100">The score is informational.</strong>{" "}
+          It is the leader&apos;s number. Do not read it as an agreed measurement.
         </p>
       </div>
 

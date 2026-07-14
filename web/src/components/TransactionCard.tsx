@@ -99,8 +99,9 @@ export function TransactionCard({
 
       {last.lifecycle === "leader_analysing" && (
         <p className="mt-1 text-xs text-mist-400">
-          A leader validator is fetching the repository and forming a verdict. This usually takes
-          30–90 seconds, but Bradbury can be slow — several minutes is normal.
+          A leader validator is fetching the repository and forming a verdict. Checks often complete
+          within a few minutes, but Bradbury congestion can make them take considerably longer or
+          time out. Your transaction is saved, and it is safe to leave this page.
         </p>
       )}
 

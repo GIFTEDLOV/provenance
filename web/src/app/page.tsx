@@ -279,10 +279,9 @@ export default function HomePage() {
 
             <p className="mt-4 border-t border-ink-700 pt-3 text-xs leading-relaxed text-mist-400">
               A check runs a real fetch and several AI judgments across independent validators.{" "}
-              <strong className="text-mist-300">It usually takes 30–90 seconds, and several minutes
-              is normal.</strong>{" "}
-              You can leave this page — the transaction is saved and will still be here when you
-              return.
+              <strong className="text-mist-300">Checks often complete within a few minutes, but
+              Bradbury congestion can make them take considerably longer or time out.</strong>{" "}
+              Your transaction is saved, and it is safe to leave this page.
             </p>
           </form>
         </div>
