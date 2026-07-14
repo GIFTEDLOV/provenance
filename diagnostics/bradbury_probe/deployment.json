@@ -1,0 +1,9 @@
+{
+  "note": "DIAGNOSTIC PROBE ONLY. Not the production contract. Production lives in deploy/deployment.json and is untouched.",
+  "network": "testnet_bradbury",
+  "chain_id": 4221,
+  "rpc": "https://rpc-bradbury.genlayer.com",
+  "probe_address": "0x2bF49A408E088eB72C06D003521FddB355155787",
+  "deploy_tx": "0xaa918403d3a3e7ca23a4f5d37adb966403ecb089e7d1541cd774c9fecc28b02d",
+  "deployer": "0x456Ccff0d33463E1834F724C5C5971D6cff6f1dc"
+}

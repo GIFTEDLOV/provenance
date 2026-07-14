@@ -1,0 +1,376 @@
+{
+  "experiment": "bradbury execution isolation, 4 probes x 3 rounds",
+  "fixed_repo": "https://github.com/GIFTEDLOV/genlayer-weather-oracle",
+  "runs": [
+    {
+      "probe": "noop",
+      "round": 1,
+      "execution_order": 1,
+      "method": "probe_noop",
+      "args": [],
+      "genlayer_tx": "0x587cd1430854a2e35bc1c02f6521dd05c6f5fd06b95383ef113d6cee8b2f6e0f",
+      "status": "ACCEPTED",
+      "result": "AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE"
+      ],
+      "created_ts": 1784020400,
+      "terminal_ts": 1784020408,
+      "elapsed_s": 8,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "ACCEPTED"
+      ],
+      "leader_result_type": "Return",
+      "committed": true
+    },
+    {
+      "probe": "large_return",
+      "round": 1,
+      "execution_order": 2,
+      "method": "probe_large_return",
+      "args": [],
+      "genlayer_tx": "0xb5c5a9f5ce13e17b247f41efb10ba5baa2d3dafa8c829d49571bbd919d7950a4",
+      "status": "ACCEPTED",
+      "result": "AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE"
+      ],
+      "created_ts": 1784020424,
+      "terminal_ts": 1784020435,
+      "elapsed_s": 11,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "ACCEPTED"
+      ],
+      "leader_result_type": "Return",
+      "committed": true
+    },
+    {
+      "probe": "fetch_pipeline",
+      "round": 1,
+      "execution_order": 3,
+      "method": "probe_fetch_pipeline",
+      "args": [
+        "https://github.com/GIFTEDLOV/genlayer-weather-oracle"
+      ],
+      "genlayer_tx": "0x0fe8826ac0a570d12f1bc7e600a4c4137deb319ede7ad989b47c24e13d85bc3b",
+      "status": "ACCEPTED",
+      "result": "AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE"
+      ],
+      "created_ts": 1784020448,
+      "terminal_ts": 1784020458,
+      "elapsed_s": 10,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "ACCEPTED"
+      ],
+      "leader_result_type": "Return",
+      "committed": true
+    },
+    {
+      "probe": "llm_leader",
+      "round": 1,
+      "execution_order": 4,
+      "method": "probe_llm_leader",
+      "args": [],
+      "genlayer_tx": "0xc7ca451ca293812af8a1b9623d039459171209cefe5f7b8457fa6f03b0a0145d",
+      "status": "ACCEPTED",
+      "result": "AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE"
+      ],
+      "created_ts": 1784020472,
+      "terminal_ts": 1784020491,
+      "elapsed_s": 19,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "COMMITTING",
+        "ACCEPTED"
+      ],
+      "leader_result_type": "Return",
+      "committed": true
+    },
+    {
+      "probe": "llm_leader",
+      "round": 2,
+      "execution_order": 5,
+      "method": "probe_llm_leader",
+      "args": [],
+      "genlayer_tx": "0xd8caf4eb730f7f1679c4e5d5b8f895269784547058d26ca4e944173a02415bdd",
+      "status": "LEADER_TIMEOUT",
+      "result": "IDLE",
+      "execution": "NOT_VOTED",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "NOT_VOTED",
+        "NOT_VOTED",
+        "NOT_VOTED",
+        "NOT_VOTED",
+        "NOT_VOTED"
+      ],
+      "created_ts": 1784020510,
+      "terminal_ts": 1784020515,
+      "elapsed_s": 5,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "LEADER_TIMEOUT"
+      ],
+      "leader_result_type": "NOT_VOTED",
+      "committed": false
+    },
+    {
+      "probe": "noop",
+      "round": 2,
+      "execution_order": 6,
+      "method": "probe_noop",
+      "args": [],
+      "genlayer_tx": "0x3ee816d913cc10c417910db409417fd610cc4a05d6d49df4e472e53fe4300270",
+      "status": "ACCEPTED",
+      "result": "AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "AGREE",
+        "AGREE",
+        "TIMEOUT",
+        "AGREE",
+        "AGREE"
+      ],
+      "created_ts": 1784020531,
+      "terminal_ts": 1784020928,
+      "elapsed_s": 397,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "COMMITTING",
+        "REVEALING",
+        "ACCEPTED"
+      ],
+      "leader_result_type": "Return",
+      "committed": true
+    },
+    {
+      "probe": "large_return",
+      "round": 2,
+      "execution_order": 7,
+      "method": "probe_large_return",
+      "args": [],
+      "genlayer_tx": "0xdd042308fbac9c75ea8ebc112e16038a6f7d07e14366a0f802d57ea88473a5ee",
+      "status": "ACCEPTED",
+      "result": "AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "AGREE",
+        "AGREE",
+        "TIMEOUT",
+        "AGREE",
+        "AGREE"
+      ],
+      "created_ts": 1784020949,
+      "terminal_ts": 1784021345,
+      "elapsed_s": 396,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "COMMITTING",
+        "ACCEPTED"
+      ],
+      "leader_result_type": "Return",
+      "committed": true
+    },
+    {
+      "probe": "fetch_pipeline",
+      "round": 2,
+      "execution_order": 8,
+      "method": "probe_fetch_pipeline",
+      "args": [
+        "https://github.com/GIFTEDLOV/genlayer-weather-oracle"
+      ],
+      "genlayer_tx": "0xaa68eeeb5cbb40467ca301cefa439e81c034a4fda78335336c12da10b70101f8",
+      "status": "ACCEPTED",
+      "result": "AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE"
+      ],
+      "created_ts": 1784021356,
+      "terminal_ts": 1784021366,
+      "elapsed_s": 10,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "ACCEPTED"
+      ],
+      "leader_result_type": "Return",
+      "committed": true
+    },
+    {
+      "probe": "fetch_pipeline",
+      "round": 3,
+      "execution_order": 9,
+      "method": "probe_fetch_pipeline",
+      "args": [
+        "https://github.com/GIFTEDLOV/genlayer-weather-oracle"
+      ],
+      "genlayer_tx": "0xa83fdd64ddbffd5eab9d40e8acdfc7b89e2628a5ec43ffe96d5d0a891b76f0da",
+      "status": "ACCEPTED",
+      "result": "AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE"
+      ],
+      "created_ts": 1784021380,
+      "terminal_ts": 1784021393,
+      "elapsed_s": 13,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "ACCEPTED"
+      ],
+      "leader_result_type": "Return",
+      "committed": true
+    },
+    {
+      "probe": "llm_leader",
+      "round": 3,
+      "execution_order": 10,
+      "method": "probe_llm_leader",
+      "args": [],
+      "genlayer_tx": "0x28fe0801b74209a59308bf2728dd556acdc61cff6ef8ade12ef0cdcd38436c6f",
+      "status": "LEADER_TIMEOUT",
+      "result": "IDLE",
+      "execution": "NOT_VOTED",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "NOT_VOTED",
+        "NOT_VOTED",
+        "NOT_VOTED",
+        "NOT_VOTED",
+        "NOT_VOTED"
+      ],
+      "created_ts": 1784021403,
+      "terminal_ts": 1784021410,
+      "elapsed_s": 7,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "LEADER_TIMEOUT"
+      ],
+      "leader_result_type": "NOT_VOTED",
+      "committed": false
+    },
+    {
+      "probe": "noop",
+      "round": 3,
+      "execution_order": 11,
+      "method": "probe_noop",
+      "args": [],
+      "genlayer_tx": "0x27dcfd0968107189a6f447dd5bebf1b901d3a6568c4fb561caa34bf97d2d75eb",
+      "status": "ACCEPTED",
+      "result": "AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE"
+      ],
+      "created_ts": 1784021425,
+      "terminal_ts": 1784021434,
+      "elapsed_s": 9,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PENDING",
+        "ACCEPTED"
+      ],
+      "leader_result_type": "Return",
+      "committed": true
+    },
+    {
+      "probe": "large_return",
+      "round": 3,
+      "execution_order": 12,
+      "method": "probe_large_return",
+      "args": [],
+      "genlayer_tx": "0x0e63afc1861efc7c4c557b9f5e795044e704a9f1e360cdac7e1b717e6f7c5676",
+      "status": "ACCEPTED",
+      "result": "AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "rounds_used": "0",
+      "rotations_left": "3",
+      "votes": [
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE",
+        "AGREE"
+      ],
+      "created_ts": 1784021448,
+      "terminal_ts": 1784021456,
+      "elapsed_s": 8,
+      "local_polling_timeout": false,
+      "lifecycle_states": [
+        "PROPOSING",
+        "ACCEPTED"
+      ],
+      "leader_result_type": "Return",
+      "committed": true
+    }
+  ]
+}
