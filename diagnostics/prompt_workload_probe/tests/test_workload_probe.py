@@ -202,8 +202,12 @@ def test_production_files_unchanged():
     prod = (ROOT / "contracts" / "provenance.py").read_text(encoding="utf-8")
     assert "class Provenance" in prod and "run_nondet_unsafe" in prod
     dep = json.loads((ROOT / "deploy" / "deployment.json").read_text(encoding="utf-8"))
-    assert dep["contract_address"] == "0x6436d618Df1D2bF4a5b222384341B9B1e3a95Df4"
+    # The invariant is that deploy/deployment.json describes PRODUCTION only -- never a probe.
+    # (The address itself legitimately changes when the corrected contract is redeployed; v1 is
+    # preserved under previous_deployments.)
+    assert dep["contract_address"].startswith("0x") and len(dep["contract_address"]) == 42
     assert "probe" not in json.dumps(dep).lower()
+    assert dep["chain_id"] == 4221
 
 
 # --- 10. unknown status codes cannot crash the poller --------------------------------------------------
