@@ -1,0 +1,9 @@
+{
+  "note": "VALIDATOR-LLM DIAGNOSTIC PROBE ONLY. Not the production contract. Production lives in deploy/deployment.json and is untouched.",
+  "network": "testnet_bradbury",
+  "chain_id": 4221,
+  "rpc": "https://rpc-bradbury.genlayer.com",
+  "probe_address": "0x92247aEB967B02686b880a5c268f506729145D2C",
+  "deploy_tx": "0xeac25acf88a6fdd4704f3ff562f65ca81133854b90093969563bdd9f2eb927ab",
+  "deployer": "0x456Ccff0d33463E1834F724C5C5971D6cff6f1dc"
+}
