@@ -1,0 +1,27 @@
+{
+  "note": "PROMPT-WORKLOAD DIAGNOSTIC PROBE ONLY. Not the production contract. Production lives in deploy/deployment.json and is untouched.",
+  "network": "testnet_bradbury",
+  "chain_id": 4221,
+  "rpc": "https://rpc-bradbury.genlayer.com",
+  "probe_address": "0x90D40f84648783951dD66284a99bc8648e16b5d9",
+  "deploy_tx": "0xd6c3401ab85f018f6096a32d245686314b9c14fc234573cb1ad604d2659762f9",
+  "deployer": "0x456Ccff0d33463E1834F724C5C5971D6cff6f1dc",
+  "prompt_fixtures": {
+    "noop": {
+      "chars": 0,
+      "sha256": "n/a \u2014 no LLM call"
+    },
+    "tiny": {
+      "chars": 1000,
+      "sha256": "8bd4274987a95bfbc06c25b69389314c92006186588aa0fa2c662e2f4da36af9"
+    },
+    "compact": {
+      "chars": 3086,
+      "sha256": "eca6ad8515f49e0aa685da102897ef1fd03b260467ba4fe508c92c641454a308"
+    },
+    "full": {
+      "chars": 13646,
+      "sha256": "df097206698ab195f5858ec6e38a33b021d0790d1f7073daabd792591fcf28d6"
+    }
+  }
+}
