@@ -96,6 +96,38 @@ with a rich object (`{data, status, logs, …}`) while the SDK does `"0x" + enc_
 bare hex string, and dies with `TypeError` at `contracts/actions.py:86`. Reads go through the
 provider directly and decode `result["data"]` — see `scripts/gl.py::read()`.
 
+## Retry policy
+
+**Bradbury transaction completion is intermittent and time-correlated.** Three diagnostic matrices
+(`diagnostics/`) established this: transactions fail with `LEADER_TIMEOUT` regardless of workload —
+including a probe making **zero LLM calls, zero web calls**, returning a two-key dict, which still
+timed out at 392s. Failures arrive in bursts that hit whatever happens to be running. A 1,000-char
+prompt failed more often than the 13,646-char production one. **Nothing in this contract causes it,
+and no contract change fixes it.** Ruled out by experiment: GitHub fetch, payload transport, prompt
+workload, validator LLM execution, validator architecture, and `exec_prompt` as a necessary cause.
+
+The safe response is a *controlled* retry. The hazard is a duplicate registration — a retry fired
+while an earlier attempt is still alive and about to commit. `scripts/retry_policy.py` is the guard
+(pure, no I/O, 28 tests). **A retry is permitted only when all four hold:**
+
+1. the previous GenLayer transaction is in a genuine **terminal failure** state;
+2. it **did not commit**;
+3. `get_check_by_url(normalized_url)` confirms **no stored check** exists;
+4. **no earlier attempt** for that URL is still pending or unresolved.
+
+**Retryable:** `LEADER_TIMEOUT`, `VALIDATORS_TIMEOUT`, `UNDETERMINED`, `CANCELED`, and an explicitly
+`[TRANSIENT]` or `[LLM_ERROR]` leader error — in every case only when nothing committed.
+
+**Never retryable:** `ACCEPTED`/`FINALIZED` with a stored verdict; a duplicate URL that already has a
+check; a deterministic `[EXPECTED]`/`[EXTERNAL]` error (an invalid URL or a missing/private repo will
+reproduce exactly); or **any state that is still unresolved**.
+
+**Never retry on OUR failure rather than the chain's.** A local HTTP timeout, an SDK polling
+exception, an unknown status code (Bradbury returned status `14`, which the pinned SDK cannot even
+decode — see `diagnostics/SDK_ISSUES.md`), or a failed RPC read all leave the transaction's real
+state *unknown*. It may be mid-flight and about to commit. **Recover the actual chain state first**,
+then decide. Unknown is not the same as failed.
+
 ## License
 
 MIT — see [LICENSE](./LICENSE).
