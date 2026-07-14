@@ -146,6 +146,20 @@ def mock_verdict(vm, normalized_url, *, verdict, resembles_id="", score=0,
     }))
 
 
+def clear_web_mocks(vm) -> None:
+    """Drop every web mock, keeping LLM mocks. After this, ANY GitHub fetch raises
+    MockNotFoundError — which is how the validator-path tests prove no re-fetch happens."""
+    vm._web_mocks.clear()
+    vm._web_mocks_hit.clear()
+
+
+def clear_llm_mocks(vm) -> None:
+    """Drop every LLM mock, keeping web mocks. Used to give a validator a DIFFERENT model answer
+    than the leader got, since mocks are matched first-registered-wins."""
+    vm._llm_mocks.clear()
+    vm._llm_mocks_hit.clear()
+
+
 # ---------------------------------------------------------------------------
 # Repo fixtures — the corpus the tests submit
 # ---------------------------------------------------------------------------
