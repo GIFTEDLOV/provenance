@@ -305,33 +305,72 @@ def _run_check(normalized: str, owner: str, repo: str, snapshot: list) -> dict:
             and str(leader_judgment.get("most_resembles_id", "")) == own_judgment["most_resembles_id"]
         )
 
-    result = gl.vm.run_nondet(leader_fn, validator_fn)
+    # run_nondet_unsafe, NOT run_nondet. Both ship the same two closures, but they treat the
+    # validator's return value differently when the LEADER FAILED:
+    #
+    #   run_nondet        wraps validator_fn in spawn_sandbox, so our bool comes back as Return
+    #                     while the leader's result is a UserError. Its guard
+    #                     `type(answer) is not type(leaders_result)` then forces False, and
+    #                     _handle_leader_error's verdict is DISCARDED. Agreement with a leader
+    #                     error is only reachable by RAISING an identical UserError.
+    #   run_nondet_unsafe passes leaders_result straight to validator_fn and uses its bool AS the
+    #                     vote — which is what a bool-returning _handle_leader_error needs.
+    #
+    # Proven against the pinned SDK in tests/sdk/test_run_nondet_matrix.py (cases A-E, both APIs).
+    # The trade-off: unsafe has no sandbox, so a validator EXCEPTION becomes a disagreement
+    # instead of being caught. validator_fn below already converts its own failures into False,
+    # so that costs us nothing — but it is why the try/except blocks there must stay.
+    result = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
     return json.loads(result)["judgment"]
 
 
-def _handle_leader_error(leaders_res, owner: str, repo: str) -> bool:
-    """Agree with the leader only on deterministic failures it can reproduce."""
-    leader_msg = ""
-    if isinstance(leaders_res, gl.vm.UserError):
-        leader_msg = str(leaders_res.data)
-    elif isinstance(leaders_res, gl.vm.VMError):
-        leader_msg = str(leaders_res.message)
+def _error_message(res) -> str:
+    """The pinned SDK exposes UserError.message and VMError.message. There is no `.data`."""
+    if isinstance(res, gl.vm.UserError):
+        return str(res.message)
+    if isinstance(res, gl.vm.VMError):
+        return str(res.message)
+    return ""
 
+
+def _handle_leader_error(leaders_res, owner: str, repo: str) -> bool:
+    """
+    Vote on a FAILED leader. Returning True agrees with the failure, which propagates the leader's
+    error and ends the transaction with it. Returning False disagrees, which rotates the leader —
+    and rotation is GenLayer's actual retry mechanism.
+
+    Policy:
+      [EXPECTED] / [EXTERNAL]  deterministic (repo missing, private, 4xx). AGREE only if this
+                               validator independently reproduces the SAME canonical message.
+                               The user deserves the real answer, not an endless rotation.
+      [TRANSIENT]              GitHub 5xx / rate limit / network. DISAGREE, always. Agreeing here
+                               would burn the transaction on a message that literally says
+                               "retry"; disagreeing hands the work to a fresh leader that may well
+                               succeed. This is a deliberate change from the original both-sides-
+                               transient => True rule, which agreed a transaction to death.
+      [LLM_ERROR]              the model misbehaved. DISAGREE, to force a different validator set.
+      anything else / VMError  unrecognised. DISAGREE.
+    """
+    leader_msg = _error_message(leaders_res)
+
+    if not leader_msg:
+        return False
+    if leader_msg.startswith(ERROR_LLM) or leader_msg.startswith(ERROR_TRANSIENT):
+        return False
+    if not (leader_msg.startswith(ERROR_EXPECTED) or leader_msg.startswith(ERROR_EXTERNAL)):
+        return False
+
+    # A deterministic failure must be independently reproducible. Fetch it ourselves — this is the
+    # ONLY place a validator touches GitHub, and it is reached only when the leader already failed.
     try:
         _fetch_repo_evidence(owner, repo)
     except gl.vm.UserError as e:
-        validator_msg = str(e.data)
-        # Deterministic (repo missing / private): both nodes must see the same failure.
-        if validator_msg.startswith(ERROR_EXPECTED) or validator_msg.startswith(ERROR_EXTERNAL):
-            return validator_msg == leader_msg
-        # Transient (GitHub 5xx / network): agree that it was transient, let the tx retry.
-        if validator_msg.startswith(ERROR_TRANSIENT) and leader_msg.startswith(ERROR_TRANSIENT):
-            return True
-        return False
+        return _error_message(e) == leader_msg
     except Exception:
         return False
 
-    # Validator fetched fine but the leader failed — disagree, rotate the leader.
+    # The validator fetched the repo fine, so the leader's deterministic failure is not real.
+    # Rotate the leader.
     return False
 
 
