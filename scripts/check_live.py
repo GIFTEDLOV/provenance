@@ -13,10 +13,12 @@ from genlayer_py.types import TransactionStatus
 
 from gl import connect, deployment, read
 
-REPO = "https://github.com/GIFTEDLOV/verifyai"
+DEFAULT_REPO = "https://github.com/GIFTEDLOV/verifyai"
 
 
 def main() -> int:
+    global REPO
+    REPO = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_REPO
     dep = deployment()
     addr = dep["contract_address"]
     client, account = connect()
@@ -88,7 +90,8 @@ def main() -> int:
     print(f"get_registry_count() = {n_reg}")
 
     if int(n_checks) >= 1:
-        rec = read(client, account, addr, "get_check", ["1"])
+        latest = str(int(n_checks))
+        rec = read(client, account, addr, "get_check", [latest])
         print("\ncheck record #1:")
         for k in ("check_id", "repo_url", "verdict", "similarity_score",
                   "most_resembles_id", "most_resembles_url", "registered", "submitter", "epoch"):
