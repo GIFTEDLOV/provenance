@@ -11,7 +11,7 @@
 
 import { abi, createAccount, createClient } from "genlayer-js";
 import { testnetBradbury } from "genlayer-js/chains";
-import type { CheckRecord, Project, StoredCheck, TxState } from "./types";
+import type { CheckRecord, Project, ReadIssueDetails, StoredCheck, TxState } from "./types";
 import { resolveFromError, resolveFromValue } from "./storedCheck";
 
 export const CONTRACT_ADDRESS = (process.env.NEXT_PUBLIC_CONTRACT_ADDRESS ??
@@ -37,58 +37,91 @@ export const EIP3085_PARAMS = {
 
 /* ------------------------------------------------------------------ reads */
 
-function toHex(bytes: Uint8Array): string {
-  return Array.from(bytes)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 type Arg = string | number | boolean;
 
-async function genCall(method: string, args: Arg[] = [], signal?: AbortSignal): Promise<unknown> {
+export function rpcHostname(): string {
+  try {
+    return new URL(RPC_URL).hostname;
+  } catch {
+    return "configured RPC";
+  }
+}
+
+export function buildGenCallRequest(method: string, args: Arg[] = [], requestId: string | number = 1) {
   const encoded = abi.calldata.encode({ method, args }) as Uint8Array;
+  const data = abi.transactions.serialize([encoded, new Uint8Array([0])]);
+
+  return {
+    jsonrpc: "2.0",
+    id: requestId,
+    method: "gen_call",
+    params: [
+      {
+        type: "read",
+        to: CONTRACT_ADDRESS,
+        from: "0x0000000000000000000000000000000000000000",
+        data,
+        transaction_hash_variant: "latest-nonfinal",
+      },
+    ],
+  };
+}
+
+async function genCall(method: string, args: Arg[] = [], signal?: AbortSignal): Promise<unknown> {
+  const requestId = Date.now().toString(36);
+  const requestBody = buildGenCallRequest(method, args, requestId);
+  const details = (category: string, message: string): ReadIssueDetails => ({
+    category,
+    rpcHostname: rpcHostname(),
+    timestamp: new Date().toISOString(),
+    requestId,
+    message,
+  });
 
   const res = await fetch(RPC_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "gen_call",
-      params: [
-        {
-          type: "read",
-          to: CONTRACT_ADDRESS,
-          from: "0x0000000000000000000000000000000000000000",
-          data: `0x${toHex(encoded)}00`,
-          transaction_hash_variant: "latest-nonfinal",
-        },
-      ],
-    }),
+    body: JSON.stringify(requestBody),
     signal,
   });
 
-  if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`RPC HTTP ${res.status}`), { details: details(`HTTP ${res.status}`, `RPC HTTP ${res.status}`) });
 
   const text = await res.text();
-  let body: {
+  let rpcBody: {
     result?: { data?: string; status?: { code: number; message: string } };
-    error?: { message?: string };
+    error?: { code?: number; message?: string };
+    id?: string | number;
   };
   try {
-    body = JSON.parse(text);
+    rpcBody = JSON.parse(text);
   } catch {
-    throw new Error(`Malformed response from the RPC endpoint: ${text.slice(0, 60)}`);
+    throw Object.assign(new Error(`Malformed response from the RPC endpoint: ${text.slice(0, 60)}`), {
+      details: details("Malformed RPC response", `Malformed response from the RPC endpoint: ${text.slice(0, 60)}`),
+    });
   }
 
-  if (body.error) throw new Error(body.error.message ?? "gen_call failed");
-  const result = body.result;
-  if (!result || typeof result.data !== "string") throw new Error("gen_call returned no data");
+  if (rpcBody.error) {
+    const message = rpcBody.error.message ?? "gen_call failed";
+    throw Object.assign(new Error(message), {
+      details: details(rpcBody.error.code ? `JSON-RPC ${rpcBody.error.code}` : "JSON-RPC error", message),
+    });
+  }
+  const result = rpcBody.result;
+  if (!result || typeof result.data !== "string") {
+    throw Object.assign(new Error("gen_call returned no data"), {
+      details: details("Malformed RPC response", "gen_call returned no data"),
+    });
+  }
   if (result.status && result.status.code !== 0) {
-    throw new Error(result.status.message ?? "gen_call failed");
+    const message = result.status.message ?? "gen_call failed";
+    throw Object.assign(new Error(message), {
+      details: details(`GenLayer status ${result.status.code}`, message),
+    });
   }
 
-  const bytes = new Uint8Array((result.data.match(/.{1,2}/g) ?? []).map((b) => parseInt(b, 16)));
+  const hex = result.data.startsWith("0x") ? result.data.slice(2) : result.data;
+  const bytes = new Uint8Array((hex.match(/.{1,2}/g) ?? []).map((b) => parseInt(b, 16)));
   return abi.calldata.decode(bytes);
 }
 
@@ -97,7 +130,7 @@ export async function readStoredCheck(repoUrl: string, signal?: AbortSignal): Pr
   try {
     return resolveFromValue(await genCall("get_check_by_url", [repoUrl], signal));
   } catch (err) {
-    return resolveFromError(err);
+    return resolveFromError(err, (err as { details?: ReadIssueDetails })?.details);
   }
 }
 
@@ -107,7 +140,7 @@ async function safeRead<T>(fn: () => Promise<unknown>): Promise<ReadResult<T>> {
   try {
     return { ok: true, value: (await fn()) as T };
   } catch (err) {
-    const s = resolveFromError(err);
+    const s = resolveFromError(err, (err as { details?: ReadIssueDetails })?.details);
     return { ok: false, reason: s.state === "unknown" ? s.reason : "Chain read failed" };
   }
 }

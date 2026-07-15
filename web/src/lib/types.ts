@@ -43,7 +43,15 @@ export interface Project {
 export type StoredCheck =
   | { state: "stored"; record: CheckRecord }
   | { state: "absent" }
-  | { state: "unknown"; reason: string };
+  | { state: "unknown"; reason: string; details?: ReadIssueDetails };
+
+export interface ReadIssueDetails {
+  category: string;
+  rpcHostname: string;
+  timestamp: string;
+  requestId?: string;
+  message: string;
+}
 
 /** GenLayer transaction lifecycle, as surfaced to the user. */
 export type Lifecycle =
@@ -63,8 +71,8 @@ export const LIFECYCLE_COPY: Record<Lifecycle, string> = {
   leader_analysing: "Leader analysing repository",
   validators_reviewing: "Validators reviewing the verdict",
   accepted: "Accepted",
-  terminal_failure: "Terminal failure",
-  reads_unavailable: "Chain reads temporarily unavailable",
+  terminal_failure: "This attempt did not complete",
+  reads_unavailable: "GenLayer is temporarily unavailable",
 };
 
 export interface TxState {

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { decodeUserErrorBytes, resolveFromError, resolveFromValue } from "@/lib/storedCheck";
 import { hasUnresolvedAttempt, shouldRetry } from "@/lib/retryPolicy";
 import { normalizeRepoUrl } from "@/lib/normalize";
+import { buildGenCallRequest, CHAIN_ID, CONTRACT_ADDRESS, RPC_URL } from "@/lib/genlayer";
 import type { CheckRecord, StoredCheck } from "@/lib/types";
 
 const ABSENT: StoredCheck = { state: "absent" };
@@ -24,6 +25,24 @@ const RECORD: CheckRecord = {
   registered: true,
   epoch: "",
 };
+
+describe("production read configuration", () => {
+  it("uses the Bradbury V2 contract configuration", () => {
+    expect(CONTRACT_ADDRESS).toBe("0x1d0034c27bA7491B96491d6Bc3896229F22209F4");
+    expect(CHAIN_ID).toBe(4221);
+    expect(new URL(RPC_URL).hostname).toBe("rpc-bradbury.genlayer.com");
+  });
+
+  it("serializes gen_call data as a GenLayer transaction payload", () => {
+    const req = buildGenCallRequest("get_check_by_url", ["https://github.com/GIFTEDLOV/verifyai"], "test-read");
+    const call = req.params[0];
+    expect(req.method).toBe("gen_call");
+    expect(call.to).toBe(CONTRACT_ADDRESS);
+    expect(call.data).toMatch(/^0xf8/i);
+    expect(call.data).not.toMatch(/^0x1604/i);
+    expect(call.transaction_hash_variant).toBe("latest-nonfinal");
+  });
+});
 
 /* ---------------------------------------------- three-state stored check (Phase 4) */
 

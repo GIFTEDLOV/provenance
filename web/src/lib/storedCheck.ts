@@ -19,7 +19,7 @@
  * Telling those two apart is the entire job of this module.
  */
 
-import type { CheckRecord, StoredCheck } from "./types";
+import type { CheckRecord, ReadIssueDetails, StoredCheck } from "./types";
 
 export const NO_CHECK_MESSAGE = "No check for this repo";
 
@@ -71,7 +71,7 @@ export function resolveFromValue(value: unknown): StoredCheck {
  * Resolve a thrown/returned error into `absent` ONLY when the contract definitively said so.
  * Everything else is `unknown`.
  */
-export function resolveFromError(err: unknown): StoredCheck {
+export function resolveFromError(err: unknown, details?: Partial<ReadIssueDetails>): StoredCheck {
   const message =
     err instanceof Error ? err.message : typeof err === "string" ? err : JSON.stringify(err ?? "");
 
@@ -82,7 +82,18 @@ export function resolveFromError(err: unknown): StoredCheck {
   }
 
   // Everything else — outages, timeouts, malformed payloads, unknown status codes — is UNKNOWN.
-  return { state: "unknown", reason: summariseUnknown(message) };
+  const reason = summariseUnknown(message);
+  return {
+    state: "unknown",
+    reason,
+    details: {
+      category: details?.category ?? reason,
+      rpcHostname: details?.rpcHostname ?? rpcHostname(),
+      timestamp: details?.timestamp ?? new Date().toISOString(),
+      requestId: details?.requestId,
+      message: sanitiseTechnicalMessage(details?.message ?? message),
+    },
+  };
 }
 
 function summariseUnknown(message: string): string {
@@ -103,6 +114,23 @@ function summariseUnknown(message: string): string {
     return "Cannot reach the Bradbury RPC endpoint";
   }
   return "Chain state could not be determined";
+}
+
+function rpcHostname(): string {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_RPC_URL ?? "https://rpc-bradbury.genlayer.com").hostname;
+  } catch {
+    return "configured RPC";
+  }
+}
+
+export function sanitiseTechnicalMessage(message: string): string {
+  return message
+    .replace(/0x[a-fA-F0-9]{64}/g, "0x...redacted")
+    .replace(/ACCOUNT_PRIVATE_KEY=[^\s]+/g, "ACCOUNT_PRIVATE_KEY=<redacted>")
+    .replace(/PRIVATE_KEY=[^\s]+/g, "PRIVATE_KEY=<redacted>")
+    .replace(/MNEMONIC=[^\s]+/g, "MNEMONIC=<redacted>")
+    .slice(0, 220);
 }
 
 /** True when a submission is safe: we KNOW nothing is stored. */
