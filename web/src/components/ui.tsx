@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { Verdict } from "@/lib/types";
+import type { ReadIssueDetails, Verdict } from "@/lib/types";
 
 /* ------------------------------------------------------------------ wordmark */
 
@@ -83,42 +83,94 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
   );
 }
 
+export function TechnicalDetails({ details }: { details?: ReadIssueDetails }) {
+  if (!details) return null;
+  return (
+    <details className="mt-3 rounded border border-ink-700 bg-ink-950/70 px-3 py-2 text-xs text-mist-400">
+      <summary className="cursor-pointer text-mist-300">View technical details</summary>
+      <dl className="mt-2 grid gap-1.5 sm:grid-cols-[120px_1fr]">
+        <dt className="label">Category</dt>
+        <dd>{details.category}</dd>
+        <dt className="label">RPC host</dt>
+        <dd>{details.rpcHostname}</dd>
+        <dt className="label">Timestamp</dt>
+        <dd>{details.timestamp}</dd>
+        {details.requestId && (
+          <>
+            <dt className="label">Request ID</dt>
+            <dd>{details.requestId}</dd>
+          </>
+        )}
+        <dt className="label">Message</dt>
+        <dd className="break-words">{details.message}</dd>
+      </dl>
+    </details>
+  );
+}
+
 /**
- * The read-outage banner. Bradbury's gen_call endpoint is genuinely unreliable, and the app must
- * stay usable through it: never an infinite spinner, never a crash, and never a silent
- * reinterpretation of "cannot read" as "nothing there".
+ * Warning banner for temporary read problems. It must never imply that no verdict exists.
  */
-export function ReadOutageBanner({ reason, onRetry, retrying }: { reason: string; onRetry: () => void; retrying?: boolean }) {
+export function ReadOutageBanner({
+  reason,
+  onRetry,
+  retrying,
+  nextRetryAt,
+  details,
+}: {
+  reason: string;
+  onRetry: () => void;
+  retrying?: boolean;
+  nextRetryAt?: number | null;
+  details?: ReadIssueDetails;
+}) {
   return (
     <div
       role="status"
       className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-derivative/40 bg-derivative/10 px-4 py-3"
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex min-w-0 items-start gap-2.5">
         <svg width="16" height="16" viewBox="0 0 20 20" className="mt-0.5 shrink-0" aria-hidden="true">
           <circle cx="10" cy="10" r="8" stroke="#f6c453" strokeWidth="1.5" fill="none" />
           <path d="M10 6v5M10 13.5v.5" stroke="#f6c453" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
-        <div>
-          <p className="text-sm font-semibold text-derivative">Chain reads temporarily unavailable</p>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-derivative">GenLayer is temporarily unavailable</p>
           <p className="text-xs text-mist-400">
-            {reason}. Your submissions are safe and nothing has been lost — retrying a check stays
-            disabled until we can confirm the chain state.
+            Your information is safe, and nothing was submitted. We will not offer actions that
+            depend on chain state until GenLayer responds again.
           </p>
+          {nextRetryAt && (
+            <p className="mt-1 text-xs text-mist-500">Next read attempt in {secondsUntil(nextRetryAt)}s.</p>
+          )}
+          <TechnicalDetails
+            details={
+              details ?? {
+                category: reason,
+                rpcHostname: "configured RPC",
+                timestamp: new Date().toISOString(),
+                message: reason,
+              }
+            }
+          />
         </div>
       </div>
       <button onClick={onRetry} disabled={retrying} className="btn-ghost !py-1.5 !text-xs">
-        {retrying ? "Retrying…" : "Retry read"}
+        {retrying ? "Checking..." : "Try again"}
       </button>
     </div>
   );
+}
+
+function secondsUntil(at: number): number {
+  return Math.max(0, Math.ceil((at - Date.now()) / 1000));
 }
 
 export function StaleBadge({ at }: { at: number }) {
   const mins = Math.max(1, Math.round((Date.now() - at) / 60000));
   return (
     <span className="rounded border border-derivative/40 bg-derivative/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-derivative">
-      Stale · cached {mins}m ago
+      Stale - cached {mins}m ago
     </span>
   );
 }

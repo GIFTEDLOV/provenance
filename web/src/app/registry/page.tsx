@@ -88,10 +88,10 @@ export default function RegistryPage() {
         </div>
       ) : projects.length === 0 ? (
         <EmptyState
-          title={outage ? "Registry could not be loaded" : "The registry is empty"}
+          title={outage ? "We couldn't load the registry yet" : "The registry is empty"}
           body={
             outage
-              ? "This is a chain read problem, not an empty registry. Try again in a moment."
+              ? "GenLayer is not returning the registry right now. Try again in a moment."
               : "No project has been registered yet. The first ORIGINAL verdict starts the corpus."
           }
         />

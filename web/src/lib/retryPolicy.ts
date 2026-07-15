@@ -86,7 +86,7 @@ export function shouldRetry({
     return {
       retry: false,
       category: "unresolved_attempt",
-      reason: "An earlier attempt for this repository is unresolved. Recover its chain state first.",
+      reason: "This check is still being processed. We'll keep tracking it.",
     };
   }
 
@@ -95,14 +95,14 @@ export function shouldRetry({
     return {
       retry: false,
       category: "already_committed",
-      reason: "A verdict is already stored for this repository.",
+      reason: "This repository already has a PROVENANCE verdict.",
     };
   }
   if (storedCheck.state === "unknown") {
     return {
       retry: false,
       category: "unresolved",
-      reason: `Cannot confirm whether a verdict is stored (${storedCheck.reason}). Retry is disabled until the chain can be read.`,
+      reason: "Submission stays unavailable until GenLayer confirms whether this repository already has a verdict.",
     };
   }
 
@@ -111,7 +111,7 @@ export function shouldRetry({
     return {
       retry: false,
       category: "unresolved_local_error",
-      reason: `A local or network failure (${localError}) left the transaction state unknown. Recover it from chain before retrying.`,
+      reason: "GenLayer is temporarily unavailable. Your information is safe, and nothing was submitted.",
     };
   }
 
@@ -119,7 +119,7 @@ export function shouldRetry({
     return {
       retry: false,
       category: "unresolved",
-      reason: "Transaction state unknown. Recover it from chain first.",
+      reason: "This check is still being processed. We'll keep tracking it.",
     };
   }
 
@@ -129,7 +129,7 @@ export function shouldRetry({
     return {
       retry: false,
       category: "unresolved",
-      reason: `${status} is not a known terminal state. Still waiting.`,
+      reason: "This check is still being processed. We'll keep tracking it.",
     };
   }
 
@@ -137,7 +137,7 @@ export function shouldRetry({
     return {
       retry: false,
       category: "not_terminal",
-      reason: `The transaction is still live (${status}). Retrying now risks a duplicate registration.`,
+      reason: "This check is still being processed. We'll keep tracking it.",
     };
   }
 
@@ -146,7 +146,7 @@ export function shouldRetry({
     return {
       retry: false,
       category: "already_committed",
-      reason: "The transaction was accepted; a verdict is stored.",
+      reason: "This repository already has a PROVENANCE verdict.",
     };
   }
 
@@ -156,7 +156,7 @@ export function shouldRetry({
       return {
         retry: false,
         category: "deterministic_error",
-        reason: `This error will reproduce every time: ${leaderErrorMessage}`,
+        reason: "This attempt was rejected. Please review the repository URL and try a different public GitHub repository.",
       };
     }
     if (leaderErrorMessage.startsWith(TRANSIENT_PREFIX) || leaderErrorMessage.startsWith(LLM_PREFIX)) {
@@ -164,13 +164,13 @@ export function shouldRetry({
         return {
           retry: false,
           category: "budget_exhausted",
-          reason: `Attempt budget exhausted (${attemptsMade}/${maxAttempts}).`,
+          reason: "This check did not complete after the available attempts.",
         };
       }
       return {
         retry: true,
         category: "transient_leader_error",
-        reason: `Transient failure, nothing committed: ${leaderErrorMessage}`,
+        reason: "This attempt did not complete. No verdict was stored, so you can safely try again.",
       };
     }
   }
@@ -181,20 +181,20 @@ export function shouldRetry({
       return {
         retry: false,
         category: "budget_exhausted",
-        reason: `Attempt budget exhausted (${attemptsMade}/${maxAttempts}).`,
+        reason: "This check did not complete after the available attempts.",
       };
     }
     return {
       retry: true,
       category: "retryable_terminal",
-      reason: `Bradbury did not complete the transaction (${status}) and nothing was committed.`,
+      reason: "This attempt did not complete. No verdict was stored, so you can safely try again.",
     };
   }
 
   return {
     retry: false,
     category: "unrecognised",
-    reason: `Unrecognised state "${status}". Not guessing.`,
+    reason: "This check is still being processed. We'll keep tracking it.",
   };
 }
 

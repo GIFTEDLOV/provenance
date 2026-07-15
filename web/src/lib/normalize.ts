@@ -21,7 +21,9 @@ export interface NormalizeError {
 
 export function normalizeRepoUrl(raw: string): Normalized | NormalizeError {
   let url = (raw ?? "").trim();
-  if (!url) return { ok: false, error: "Repository URL cannot be empty" };
+  if (!url) {
+    return { ok: false, error: "Enter a public GitHub repository URL in the format github.com/owner/repository." };
+  }
 
   let lower = url.toLowerCase();
   for (const scheme of ["https://", "http://"]) {
@@ -37,7 +39,7 @@ export function normalizeRepoUrl(raw: string): Normalized | NormalizeError {
   }
 
   if (!lower.startsWith("github.com/")) {
-    return { ok: false, error: "Only public github.com repository URLs are accepted" };
+    return { ok: false, error: "Enter a public GitHub repository URL in the format github.com/owner/repository." };
   }
 
   let rest = url.slice("github.com/".length);
@@ -48,7 +50,7 @@ export function normalizeRepoUrl(raw: string): Normalized | NormalizeError {
 
   const parts = rest.split("/").filter(Boolean);
   if (parts.length < 2) {
-    return { ok: false, error: "URL must be github.com/<owner>/<repo>" };
+    return { ok: false, error: "Enter a public GitHub repository URL in the format github.com/owner/repository." };
   }
 
   const owner = parts[0].toLowerCase();
@@ -56,7 +58,9 @@ export function normalizeRepoUrl(raw: string): Normalized | NormalizeError {
   if (repo.toLowerCase().endsWith(".git")) repo = repo.slice(0, -4);
   repo = repo.toLowerCase();
 
-  if (!owner || !repo) return { ok: false, error: "URL must be github.com/<owner>/<repo>" };
+  if (!owner || !repo) {
+    return { ok: false, error: "Enter a public GitHub repository URL in the format github.com/owner/repository." };
+  }
 
   return { ok: true, key: `github.com/${owner}/${repo}`, owner, repo };
 }

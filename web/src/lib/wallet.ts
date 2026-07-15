@@ -29,10 +29,19 @@ export function hasWallet(): boolean {
 
 export async function connectWallet(): Promise<string> {
   const provider = getProvider();
-  if (!provider) throw new Error("No wallet found. Install MetaMask or Rabby.");
+  if (!provider) throw new Error("Install MetaMask or Rabby to continue.");
 
-  const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
-  if (!accounts?.length) throw new Error("Wallet returned no accounts.");
+  let accounts: string[];
+  try {
+    accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
+  } catch (err) {
+    const code = (err as { code?: number })?.code;
+    if (code === 4001 || /reject|denied|cancel/i.test(err instanceof Error ? err.message : String(err))) {
+      throw new Error("The wallet request was cancelled. Nothing was submitted.");
+    }
+    throw err;
+  }
+  if (!accounts?.length) throw new Error("The wallet request was cancelled. Nothing was submitted.");
 
   await ensureBradbury();
   return accounts[0];
@@ -48,11 +57,14 @@ export async function ensureBradbury(): Promise<void> {
     await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hexChain }] });
   } catch (err) {
     const code = (err as { code?: number })?.code;
+    if (code === 4001) {
+      throw new Error("The wallet request was cancelled. Nothing was submitted.");
+    }
     if (code === 4902 || code === -32603) {
       await provider.request({ method: "wallet_addEthereumChain", params: [EIP3085_PARAMS] });
       return;
     }
-    throw err;
+    throw new Error("Switch to GenLayer Bradbury to continue.");
   }
 }
 

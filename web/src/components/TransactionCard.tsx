@@ -11,7 +11,7 @@ function elapsed(a: Attempt): string {
 }
 
 function VoteSummary({ votes }: { votes: string[] }) {
-  if (!votes.length) return <span className="text-mist-400">—</span>;
+  if (!votes.length) return <span className="text-mist-400">-</span>;
   const agree = votes.filter((v) => v === "AGREE").length;
   const timeout = votes.filter((v) => v === "TIMEOUT").length;
   const dv = votes.filter((v) => v === "DETERMINISTIC_VIOLATION").length;
@@ -19,9 +19,9 @@ function VoteSummary({ votes }: { votes: string[] }) {
   return (
     <span className="font-mono text-xs">
       <span className="text-original">{agree} agree</span>
-      {timeout > 0 && <span className="text-derivative"> · {timeout} timeout</span>}
-      {dv > 0 && <span className="text-copy"> · {dv} violation</span>}
-      {notVoted > 0 && <span className="text-mist-400"> · {notVoted} did not vote</span>}
+      {timeout > 0 && <span className="text-derivative"> - {timeout} timeout</span>}
+      {dv > 0 && <span className="text-copy"> - {dv} violation</span>}
+      {notVoted > 0 && <span className="text-mist-400"> - {notVoted} did not vote</span>}
     </span>
   );
 }
@@ -69,7 +69,7 @@ export function TransactionCard({
   const tone = isAccepted
     ? "border-original/40"
     : isFailure
-      ? "border-copy/40"
+      ? "border-derivative/40"
       : "border-accent/40";
 
   return (
@@ -90,7 +90,7 @@ export function TransactionCard({
         )}
         <p
           className={`text-sm font-semibold ${
-            isAccepted ? "text-original" : isFailure ? "text-copy" : "text-accent"
+            isAccepted ? "text-original" : isFailure ? "text-derivative" : "text-accent"
           }`}
         >
           {LIFECYCLE_COPY[last.lifecycle]}
@@ -99,17 +99,22 @@ export function TransactionCard({
 
       {last.lifecycle === "leader_analysing" && (
         <p className="mt-1 text-xs text-mist-400">
-          A leader validator is fetching the repository and forming a verdict. Checks often complete
-          within a few minutes, but Bradbury congestion can make them take considerably longer or
-          time out. Your transaction is saved, and it is safe to leave this page.
+          A validator is reviewing the repository. Checks often complete within a few minutes, but
+          GenLayer can take longer. Your transaction is saved, and it is safe to leave this page.
         </p>
       )}
 
-      {/* A local/RPC failure is NOT a transaction failure. Say so plainly. */}
       {last.localError && (
         <p className="mt-3 rounded border border-derivative/40 bg-derivative/10 px-3 py-2 text-xs text-derivative">
-          We could not read the chain ({last.localError}). <strong>This does not mean the check
-          failed</strong> — the transaction may still be running. Its ID is saved below.
+          GenLayer is temporarily unavailable. This does not mean the check failed. Your transaction
+          ID is saved below, and we'll keep tracking it.
+        </p>
+      )}
+
+      {isAccepted && storedCheck.state === "unknown" && (
+        <p className="mt-3 rounded border border-derivative/40 bg-derivative/10 px-3 py-2 text-xs text-derivative">
+          Your transaction was accepted, but the verdict cannot be loaded right now. Do not submit
+          again. We'll retry automatically.
         </p>
       )}
 
@@ -123,12 +128,12 @@ export function TransactionCard({
         </Row>
         <Row k="Lifecycle">
           <span className="font-mono text-xs text-mist-300">
-            {last.tx?.status ?? "—"}
+            {last.tx?.status ?? "-"}
             {last.tx?.rawStatus != null && !last.tx?.status && ` (raw ${last.tx.rawStatus})`}
           </span>
         </Row>
         <Row k="Consensus">
-          <span className="font-mono text-xs text-mist-300">{last.tx?.result ?? "—"}</span>
+          <span className="font-mono text-xs text-mist-300">{last.tx?.result ?? "-"}</span>
         </Row>
         <Row k="Validator votes">
           <VoteSummary votes={last.tx?.votes ?? []} />
@@ -137,11 +142,8 @@ export function TransactionCard({
       </div>
 
       {storedCheck.state === "stored" && (
-        <Link
-          href={`/check/${storedCheck.record.check_id}`}
-          className="btn-primary mt-4 w-full"
-        >
-          View verdict →
+        <Link href={`/check/${storedCheck.record.check_id}`} className="btn-primary mt-4 w-full">
+          View verdict
         </Link>
       )}
 
@@ -153,7 +155,7 @@ export function TransactionCard({
             className="btn-primary w-full"
             title={decision.reason}
           >
-            {busy ? "Submitting…" : decision.retry ? "Retry check" : "Retry unavailable"}
+            {busy ? "Checking..." : decision.retry ? "Try again" : "Retry unavailable"}
           </button>
           <p className="mt-2 text-xs text-mist-400">{decision.reason}</p>
         </div>

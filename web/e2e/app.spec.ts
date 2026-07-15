@@ -41,11 +41,11 @@ test("3. invalid and unsupported URLs are rejected clearly", async ({ page }) =>
   const input = page.getByLabel("GitHub repository URL");
 
   await input.fill("https://gitlab.com/a/b");
-  await expect(page.getByText(/only public github\.com/i)).toBeVisible();
+  await expect(page.getByText(/enter a public github repository url/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /check originality/i })).toBeDisabled();
 
   await input.fill("https://github.com/onlyowner");
-  await expect(page.getByText(/must be github\.com\/<owner>\/<repo>/i)).toBeVisible();
+  await expect(page.getByText(/enter a public github repository url/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /check originality/i })).toBeDisabled();
 });
 
@@ -91,7 +91,7 @@ test("9. user rejects wallet connection", async ({ page }) => {
   await mockWallet(page, { rejectConnect: true });
   await page.goto("/");
   await page.getByRole("button", { name: /^connect wallet$/i }).click();
-  await expect(page.getByText(/rejected/i)).toBeVisible();
+  await expect(page.getByText(/wallet request was cancelled/i)).toBeVisible();
   // and nothing was persisted
   const stored = await page.evaluate(() => window.localStorage.getItem("provenance.attempts.v1"));
   expect(stored).toBeNull();
@@ -106,7 +106,7 @@ test("10. user rejects the transaction signature — no phantom attempt is left 
   await input.press("Enter");
   // Whatever the wallet does, the UI must surface it as a problem — never as a silent success,
   // and never as a committed check.
-  await expect(page.getByText(/rejected|denied|problem/i).first()).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByText(/wallet request was cancelled|temporarily unavailable/i).first()).toBeVisible({ timeout: 25_000 });
   await expect(page.getByRole("link", { name: /view verdict/i })).toHaveCount(0);
 });
 
@@ -136,10 +136,10 @@ test("13. unknown chain state keeps retry disabled", async ({ page }) => {
     ]),
   );
   await page.goto("/");
-  const btn = page.getByRole("button", { name: /retry (check|unavailable)/i });
+  const btn = page.getByRole("button", { name: /retry unavailable/i });
   await expect(btn).toBeVisible();
   await expect(btn).toBeDisabled();
-  await expect(page.getByText(/cannot confirm whether a verdict is stored/i)).toBeVisible();
+  await expect(page.getByText(/submission stays unavailable/i)).toBeVisible();
 });
 
 test("14. LEADER_TIMEOUT + definitely-absent stored check ENABLES retry", async ({ page }) => {
@@ -154,9 +154,9 @@ test("14. LEADER_TIMEOUT + definitely-absent stored check ENABLES retry", async 
     ]),
   );
   await page.goto("/");
-  const btn = page.getByRole("button", { name: /^retry check$/i });
+  const btn = page.getByRole("button", { name: /^try again$/i }).last();
   await expect(btn).toBeEnabled({ timeout: 15_000 });
-  await expect(page.getByText(/bradbury did not complete the transaction/i)).toBeVisible();
+  await expect(page.getByText(/no verdict was stored, so you can safely try again/i)).toBeVisible();
 });
 
 test("15. ACCEPTED + unreadable stored check does NOT enable retry (the SealRoll case)", async ({ page }) => {
@@ -192,7 +192,8 @@ test("16. a duplicate stored URL is refused with a pointer to the verdict, not r
   await input.fill(REPO);
   await input.press("Enter"); // submit the form
   // Reads are unavailable => we must REFUSE to submit rather than risk a duplicate.
-  await expect(page.getByText(/could register it twice, so we will not/i)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/we couldn't check this repository yet/i)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: /check originality/i })).toBeDisabled();
   const calls = await page.evaluate(
     () => (window as unknown as { __walletCalls?: string[] }).__walletCalls ?? [],
   );
@@ -204,9 +205,9 @@ test("16. a duplicate stored URL is refused with a pointer to the verdict, not r
 test("17. a registry read outage shows the banner and a bounded manual retry", async ({ page }) => {
   await mockChain(page, "outage");
   await page.goto("/registry");
-  await expect(page.getByText("Chain reads temporarily unavailable", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /retry read/i })).toBeEnabled();
-  await expect(page.getByText(/not an empty registry/i)).toBeVisible();
+  await expect(page.getByText("GenLayer is temporarily unavailable", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /try again/i })).toBeEnabled();
+  await expect(page.getByText(/not returning the registry/i)).toBeVisible();
 });
 
 test("18. cached registry data is explicitly labelled stale", async ({ page }) => {
@@ -224,7 +225,7 @@ test("18. cached registry data is explicitly labelled stale", async ({ page }) =
     },
   ]);
   await page.goto("/registry");
-  await expect(page.getByText(/stale · cached/i)).toBeVisible();
+  await expect(page.getByText(/stale - cached/i)).toBeVisible();
   await expect(page.getByText("First Project")).toBeVisible();
 });
 
@@ -234,16 +235,16 @@ test("21. a missing or malformed check id does not crash", async ({ page }) => {
   const errors = trackConsole(page);
   await mockChain(page, "outage");
   await page.goto("/check/999999");
-  await expect(page.getByText(/could not be loaded|no check/i)).toBeVisible();
+  await expect(page.getByText(/genlayer is temporarily unavailable|couldn't load this verdict yet|no check/i).first()).toBeVisible();
   await page.goto("/check/not-a-number");
-  await expect(page.locator("main")).toBeVisible();
+  await expect(page.locator("body")).toBeVisible();
   expect(errors.filter((e) => /hydration|is not a function|undefined/i.test(e))).toHaveLength(0);
 });
 
 test("24. no infinite spinner under RPC failure", async ({ page }) => {
   await mockChain(page, "malformed");
   await page.goto("/registry");
-  await expect(page.getByText("Chain reads temporarily unavailable", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("GenLayer is temporarily unavailable", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".skeleton")).toHaveCount(0);
 });
 

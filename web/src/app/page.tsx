@@ -12,11 +12,20 @@ import {
 } from "@/lib/genlayer";
 import { allHistories, cacheGet, cacheSet, recordAttempt, updateAttempt } from "@/lib/storage";
 import { connectWallet, currentAccount, hasWallet, shortAddress } from "@/lib/wallet";
-import type { Attempt, CheckRecord, Lifecycle, RepoAttemptHistory, StoredCheck } from "@/lib/types";
+import type { Attempt, CheckRecord, Lifecycle, ReadIssueDetails, RepoAttemptHistory, StoredCheck } from "@/lib/types";
 import { TransactionCard } from "@/components/TransactionCard";
-import { EmptyState, ReadOutageBanner, Skeleton, StaleBadge, VerdictBadge } from "@/components/ui";
+import { EmptyState, ReadOutageBanner, Skeleton, StaleBadge, TechnicalDetails, VerdictBadge } from "@/components/ui";
 
 const POLL_MS = 6000;
+const STORED_RETRY_DELAYS_MS = [5000, 15000, 30000];
+
+interface SubmitNotice {
+  normalized: string;
+  repoUrl: string;
+  details?: ReadIssueDetails;
+  nextRetryAt: number | null;
+  attempt: number;
+}
 
 export default function HomePage() {
   const [input, setInput] = useState("");
@@ -27,6 +36,7 @@ export default function HomePage() {
   const [walletInstalled, setWalletInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitNotice, setSubmitNotice] = useState<SubmitNotice | null>(null);
 
   const [histories, setHistories] = useState<RepoAttemptHistory[]>([]);
   const [storedByRepo, setStoredByRepo] = useState<Record<string, StoredCheck>>({});
@@ -38,6 +48,9 @@ export default function HomePage() {
   const [staleAt, setStaleAt] = useState<number | null>(null);
 
   const normalized = useMemo(() => normalizeRepoUrl(input), [input]);
+  const currentStored = normalized.ok ? storedByRepo[normalized.key] : null;
+  const submissionBlockedByUnknown =
+    normalized.ok && submitNotice?.normalized === normalized.key && currentStored?.state === "unknown";
 
   /* ---------------------------------------------------------------- restore */
   // A refresh must never lose an unresolved transaction: it is what stops us offering a
@@ -90,6 +103,44 @@ export default function HomePage() {
     void loadPublic();
   }, [loadPublic]);
 
+  const retryStoredCheck = useCallback(
+    async (notice = submitNotice, manual = false) => {
+      if (!notice) return;
+      setBusy(true);
+      const stored = await readStoredCheck(notice.repoUrl);
+      setStoredByRepo((s) => ({ ...s, [notice.normalized]: stored }));
+      setBusy(false);
+
+      if (stored.state === "unknown") {
+        const nextAttempt = manual ? 0 : notice.attempt + 1;
+        const delay = STORED_RETRY_DELAYS_MS[nextAttempt] ?? null;
+        setSubmitNotice({
+          ...notice,
+          attempt: nextAttempt,
+          details: stored.details,
+          nextRetryAt: delay == null ? null : Date.now() + delay,
+        });
+        return;
+      }
+
+      setSubmitNotice(null);
+      setSubmitError(
+        stored.state === "stored"
+          ? "This repository already has a PROVENANCE verdict."
+          : null,
+      );
+      setHistories(allHistories());
+    },
+    [submitNotice],
+  );
+
+  useEffect(() => {
+    if (!submitNotice?.nextRetryAt) return;
+    const wait = Math.max(0, submitNotice.nextRetryAt - Date.now());
+    const timer = setTimeout(() => void retryStoredCheck(submitNotice), wait);
+    return () => clearTimeout(timer);
+  }, [retryStoredCheck, submitNotice]);
+
   /* ------------------------------------------------------------------- poll */
 
   useEffect(() => {
@@ -140,9 +191,11 @@ export default function HomePage() {
       const n = normalizeRepoUrl(repoUrl);
       if (!n.ok) {
         setSubmitError(n.error);
+        setSubmitNotice(null);
         return;
       }
       setSubmitError(null);
+      setSubmitNotice(null);
       setBusy(true);
 
       // GUARD: never submit while the stored state is unknown.
@@ -150,15 +203,19 @@ export default function HomePage() {
       setStoredByRepo((s) => ({ ...s, [n.key]: stored }));
       if (stored.state === "stored") {
         setBusy(false);
-        setSubmitError("This repository already has a permanent verdict.");
+        setSubmitError("This repository already has a PROVENANCE verdict.");
         setHistories(allHistories());
         return;
       }
       if (stored.state === "unknown") {
         setBusy(false);
-        setSubmitError(
-          `Cannot confirm whether this repository already has a verdict (${stored.reason}). Submitting now could register it twice, so we will not.`,
-        );
+        setSubmitNotice({
+          normalized: n.key,
+          repoUrl,
+          details: stored.details,
+          attempt: 0,
+          nextRetryAt: Date.now() + STORED_RETRY_DELAYS_MS[0],
+        });
         return;
       }
 
@@ -195,12 +252,19 @@ export default function HomePage() {
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         // If the wallet rejected, no tx exists. Anything else leaves state unknown.
-        const rejected = /reject|denied|user cancel/i.test(message);
+        const rejected = /reject|denied|user cancel|cancelled/i.test(message);
+        const wrongNetwork = /switch to genlayer bradbury/i.test(message);
         updateAttempt(n.key, attemptNo, {
           localError: rejected ? undefined : message.slice(0, 120),
           lifecycle: rejected ? "preparing" : "submitted",
         });
-        setSubmitError(rejected ? "Wallet request rejected." : `Submission problem: ${message.slice(0, 140)}`);
+        setSubmitError(
+          wrongNetwork
+            ? "Switch to GenLayer Bradbury to continue."
+            : rejected
+            ? "The wallet request was cancelled. Nothing was submitted."
+            : "GenLayer is temporarily unavailable. Your information is safe, and nothing was submitted.",
+        );
         setHistories(allHistories());
       } finally {
         setBusy(false);
@@ -237,7 +301,10 @@ export default function HomePage() {
             <input
               id="repo"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                setSubmitError(null);
+              }}
               placeholder="https://github.com/owner/repository"
               className="mt-2 w-full rounded-lg border border-ink-600 bg-ink-950 px-3.5 py-3 font-mono text-sm text-mist-100 placeholder:text-mist-400 focus:border-accent"
               spellCheck={false}
@@ -251,11 +318,11 @@ export default function HomePage() {
                   <span className="font-mono text-original">{normalized.key}</span>
                 </p>
               )}
-              {input && !normalized.ok && <p className="text-copy">{normalized.error}</p>}
+              {input && !normalized.ok && <p className="text-derivative">{normalized.error}</p>}
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button type="submit" disabled={!normalized.ok || busy} className="btn-primary">
+              <button type="submit" disabled={!normalized.ok || busy || submissionBlockedByUnknown} className="btn-primary">
                 {busy ? "Submitting…" : "Check originality"}
               </button>
 
@@ -267,7 +334,11 @@ export default function HomePage() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => void connectWallet().then(setAccount).catch((e) => setSubmitError(e.message))}
+                  onClick={() =>
+                    void connectWallet()
+                      .then(setAccount)
+                      .catch((e) => setSubmitError(e instanceof Error ? e.message : "The wallet request was cancelled. Nothing was submitted."))
+                  }
                   className="btn-ghost"
                 >
                   {walletInstalled ? "Connect wallet" : "Install MetaMask or Rabby"}
@@ -275,7 +346,38 @@ export default function HomePage() {
               )}
             </div>
 
-            {submitError && <p className="mt-3 text-sm text-copy">{submitError}</p>}
+            {submitNotice && normalized.ok && submitNotice.normalized === normalized.key && (
+              <div
+                role="status"
+                className="mt-3 rounded-lg border border-derivative/40 bg-derivative/10 px-4 py-3"
+              >
+                <p className="text-sm font-semibold text-derivative">We couldn't check this repository yet</p>
+                <p className="mt-1 text-sm text-mist-300">
+                  The GenLayer network is not returning the repository's current status right now.
+                  No transaction has been submitted. Try checking again in a moment.
+                </p>
+                <p className="mt-2 text-xs text-mist-400">
+                  To prevent duplicate checks, submission stays unavailable until the network
+                  confirms whether this repository already has a verdict.
+                </p>
+                {submitNotice.nextRetryAt && (
+                  <p className="mt-2 text-xs text-mist-500">
+                    Next read attempt in {Math.max(0, Math.ceil((submitNotice.nextRetryAt - Date.now()) / 1000))}s.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void retryStoredCheck(submitNotice, true)}
+                  disabled={busy}
+                  className="btn-ghost mt-3 !py-1.5 !text-xs"
+                >
+                  {busy ? "Checking..." : "Try again"}
+                </button>
+                <TechnicalDetails details={submitNotice.details} />
+              </div>
+            )}
+
+            {submitError && <p className="mt-3 text-sm text-derivative">{submitError}</p>}
 
             <p className="mt-4 border-t border-ink-700 pt-3 text-xs leading-relaxed text-mist-400">
               A check runs a real fetch and several AI judgments across independent validators.{" "}

@@ -77,7 +77,7 @@ describe("flow 2 — LEADER_TIMEOUT then an authorised retry", () => {
 
   it("offers retry when nothing committed and the stored check is definitely absent", () => {
     renderCard(history([failed]), ABSENT);
-    const btn = screen.getByRole("button", { name: /retry check/i });
+    const btn = screen.getByRole("button", { name: /try again/i });
     expect(btn).toBeEnabled();
   });
 
