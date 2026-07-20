@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { decodeUserErrorBytes, resolveFromError, resolveFromValue } from "@/lib/storedCheck";
 import { hasUnresolvedAttempt, shouldRetry } from "@/lib/retryPolicy";
 import { normalizeRepoUrl } from "@/lib/normalize";
-import { buildGenCallRequest, CHAIN_ID, CONTRACT_ADDRESS, RPC_URL } from "@/lib/genlayer";
+import { buildGenCallRequest, CHAIN_ID, CONTRACT_ADDRESS, RPC_URL, toPlainValue } from "@/lib/genlayer";
 import type { CheckRecord, StoredCheck } from "@/lib/types";
 
 const ABSENT: StoredCheck = { state: "absent" };
@@ -48,6 +48,21 @@ describe("production read configuration", () => {
     // with 'cannot unmarshal string into Go struct field Request.id of type int'.
     expect(typeof buildGenCallRequest("get_check_count").id).toBe("number");
     expect(Number.isInteger(buildGenCallRequest("get_check_count").id)).toBe(true);
+  });
+
+  it("normalizes genlayer-js Map decodes into dot-accessible objects", () => {
+    // genlayer-js decodes GenLayer dicts as Maps; dot access on a Map is undefined, so the UI would
+    // render "Untitled"/blanks. toPlainValue must deep-convert Maps (and arrays of Maps) to objects.
+    const project = new Map<string, unknown>([["project_id", "1"], ["title", "VantaDrop"]]);
+    const list = toPlainValue([project]) as Array<{ project_id: string; title: string }>;
+    expect(Array.isArray(list)).toBe(true);
+    expect(list[0].title).toBe("VantaDrop");
+    expect(list[0].project_id).toBe("1");
+
+    const nested = toPlainValue(
+      new Map<string, unknown>([["files", [new Map([["path", "a.py"]])]]]),
+    ) as { files: Array<{ path: string }> };
+    expect(nested.files[0].path).toBe("a.py");
   });
 });
 

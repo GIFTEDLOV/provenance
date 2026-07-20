@@ -94,7 +94,7 @@ export async function resolveActiveContract(signal?: AbortSignal): Promise<`0x${
     const hex = body?.result?.data;
     if (typeof hex === "string" && hex.length > 2) {
       const bytes = new Uint8Array((hex.slice(2).match(/.{1,2}/g) ?? []).map((b) => parseInt(b, 16)));
-      const active = abi.calldata.decode(bytes);
+      const active = toPlainValue(abi.calldata.decode(bytes));
       if (typeof active === "string" && /^0x[0-9a-fA-F]{40}$/.test(active)) {
         _resolvedActive = active as `0x${string}`;
         return _resolvedActive;
@@ -130,6 +130,22 @@ export function buildGenCallRequest(method: string, args: Arg[] = [], requestId:
       },
     ],
   };
+}
+
+/**
+ * genlayer-js decodes GenLayer dicts as JS `Map`s, so `record.title` (dot access) reads undefined
+ * and the UI renders blanks ("Untitled", empty ids). Deep-convert Maps to plain objects — recursing
+ * arrays and nested Maps — so every read returns dot-accessible data. Primitives (including bigint
+ * counts) pass through unchanged.
+ */
+export function toPlainValue(v: unknown): unknown {
+  if (v instanceof Map) {
+    const o: Record<string, unknown> = {};
+    for (const [k, val] of v as Map<unknown, unknown>) o[String(k)] = toPlainValue(val);
+    return o;
+  }
+  if (Array.isArray(v)) return v.map(toPlainValue);
+  return v;
 }
 
 async function genCall(method: string, args: Arg[] = [], signal?: AbortSignal): Promise<unknown> {
@@ -188,7 +204,7 @@ async function genCall(method: string, args: Arg[] = [], signal?: AbortSignal): 
 
   const hex = result.data.startsWith("0x") ? result.data.slice(2) : result.data;
   const bytes = new Uint8Array((hex.match(/.{1,2}/g) ?? []).map((b) => parseInt(b, 16)));
-  return abi.calldata.decode(bytes);
+  return toPlainValue(abi.calldata.decode(bytes));
 }
 
 /** THE safety-critical read. Never throws; always three-state. */
