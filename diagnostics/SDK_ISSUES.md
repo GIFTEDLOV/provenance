@@ -99,3 +99,34 @@ the SDK's own `eq_principle` templates issue. Any contract using them cannot be 
 
 **Workaround:** `diagnostics/validator_llm_probe/tests/conftest.py` adds a handler routing template
 calls through the normal LLM mocks.
+
+---
+
+## 7. `get_transaction` has a SECOND unmapped-status crash site (`_decode_triggered_txs`)
+
+**Severity: high.** Same class as issue #1, but a different code path — so the `decode()` workaround
+in #1 does **not** cover it, and it kills a deploy/check poller after a perfectly good submission.
+
+On testnet, `get_transaction` (`genlayer_py/transactions/actions.py:139`) calls `_decode_triggered_txs`,
+which does an unguarded lookup on line 148:
+
+```python
+status = TRANSACTION_STATUS_NUMBER_TO_NAME[tx["status"]]
+```
+
+`TRANSACTION_STATUS_NUMBER_TO_NAME` maps only 0–13, so any transaction observed at an unmapped status
+code raises `KeyError` here — exactly the failure #1 documents, in a second location. **Observed:**
+polling the PROVENANCE directory deploy (`0xbd329316…`), `client.get_transaction()` crashed with
+`KeyError: 'status'` while the deploy itself reached ACCEPTED/AGREE (confirmed via the consensus data
+contract). Patching `GenLayerRawTransaction.decode` (our #1 workaround) is *insufficient*: if that
+patch returns a dict without a numeric `status`, the lookup here raises `KeyError: 'status'` instead;
+if it returns the raw code, the lookup raises `KeyError: <code>`. Either way `_decode_triggered_txs`
+is reached before the caller ever sees the status.
+
+**Recommended upstream fix:** guard the lookup — treat an unmapped status as "not FINALIZED/ACCEPTED"
+and return `[]` (no triggered txs) rather than raising.
+
+**Workaround (ours):** poll the raw status via the consensus data contract's
+`getTransactionAllData(tx_id)` (index 3 = status, index 6 = recipient) instead of
+`client.get_transaction()`. Crash-free because it never touches the SDK's status-name decode. Used in
+the V3 directory deploy and live-check scripts.
