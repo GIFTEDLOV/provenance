@@ -55,6 +55,32 @@ def test_stored_hash_is_exactly_the_sha256_of_the_judged_evidence(direct_vm, pro
     assert provenance.get_check("1")["evidence_hash"] == expected
 
 
+def _enc(s: str) -> int:
+    return len(json.dumps(s)) - 2  # JSON-encoded byte length, as the contract measures it
+
+
+def test_hostile_control_chars_are_byte_capped_in_the_leader_evidence(direct_vm, provenance):
+    """
+    End-to-end griefing guard on the CONTRACT (not just the leader_stages mirror). A repo stuffed
+    with control chars — each six encoded bytes — must not inflate the transaction's on-chain
+    eq-output: _clip caps every evidence field on ENCODED bytes, so the leader's evidence stays
+    within budget even when the raw content would be ~6x larger under a character cap.
+    """
+    hostile = "\x01" * 20_000  # would be ~120KB of escapes if it ever reached the eq-output uncapped
+    mock_repo(direct_vm, "mallory", "griefer", description="\x02" * 5_000,
+              readme=hostile, files={"contracts/x.py": "\x03" * 20_000})
+    mock_verdict(direct_vm, "github.com/mallory/griefer", verdict="ORIGINAL", score=0,
+                 title="G", core_idea="c", infrastructure="i", key_mechanics="k", reasoning="r")
+
+    provenance.check_repo("https://github.com/mallory/griefer")
+
+    ev = _leader_result(direct_vm)["evidence"]
+    assert _enc(ev["readme"]) <= 1500
+    assert _enc(ev["description"]) <= 150
+    for f in ev["files"]:
+        assert _enc(f["content"]) <= 1200
+
+
 def test_different_evidence_hashes_differently(direct_vm, provenance):
     """Two different repos must not collide — the hash has to actually identify the evidence."""
     _mock_escrow(direct_vm)

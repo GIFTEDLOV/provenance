@@ -49,8 +49,26 @@ REPOS = [
 ]
 
 
+def _encoded_len(t):
+    return len(json.dumps(t)) - 2
+
+
 def _clip(t, n):
-    return t if len(t) <= n else t[:n] + "…[truncated]"
+    # Mirror contracts/provenance.py::_clip: cap on JSON-ENCODED bytes, not characters, so escaping
+    # and control chars cannot inflate a field past its budget.
+    if _encoded_len(t) <= n:
+        return t
+    budget = n - _encoded_len("…[truncated]")
+    if budget <= 0:
+        return "…[truncated]"
+    lo, hi = 0, len(t)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if _encoded_len(t[:mid]) <= budget:
+            lo = mid
+        else:
+            hi = mid - 1
+    return t[:lo] + "…[truncated]"
 
 
 def normalize(url: str):

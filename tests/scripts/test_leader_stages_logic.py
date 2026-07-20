@@ -47,9 +47,19 @@ def test_picker_is_deterministic_for_the_same_tree():
 
 
 def test_clip_respects_the_contract_caps():
+    # _clip caps on JSON-ENCODED bytes now, so ASCII (1 byte/char) under the budget is untouched...
     assert L._clip("x" * 10, 20) == "x" * 10
-    clipped = L._clip("x" * 100, 10)
-    assert clipped.startswith("x" * 10) and "truncated" in clipped
+    # ...and content over budget is clipped to fit, with the marker.
+    clipped = L._clip("x" * 100, 40)
+    assert clipped.startswith("x") and "truncated" in clipped
+    assert L._encoded_len(clipped) <= 40
+
+
+def test_clip_bounds_encoded_bytes_not_characters():
+    # A control char costs 6 encoded bytes (\uXXXX). A character-count cap would let 100 of them
+    # through as ~600 bytes; the encoded-byte cap holds the field to its budget regardless.
+    hostile = L._clip("\x01" * 100, 60)
+    assert L._encoded_len(hostile) <= 60
 
 
 def test_caps_match_the_production_contract():

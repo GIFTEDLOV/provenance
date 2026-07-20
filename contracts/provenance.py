@@ -58,6 +58,8 @@ _VERDICTS = (VERDICT_ORIGINAL, VERDICT_DERIVATIVE, VERDICT_LIKELY_COPY)
 # re-jams, versus ~6 at the old caps. Payload-shrink is only a stopgap: the ~3.5KB structural floor
 # per tx means no cap setting reaches "many" checks — the real fix is node-side (see
 # diagnostics/BRADBURY_STATE_READ.md) or contract rotation.
+# These are enforced by _clip as JSON-ENCODED-BYTE budgets, not character counts, so escaping and
+# control chars cannot inflate a field past its number here (see _clip for why that matters).
 # Do NOT raise these without re-running scripts/payload_budget.py.
 # ---------------------------------------------------------------------------
 
@@ -734,10 +736,42 @@ def _normalize_repo_url(raw: str) -> tuple:
 # Small helpers
 # ---------------------------------------------------------------------------
 
+_TRUNCATION_MARKER = "…[truncated]"
+
+
+def _encoded_len(text: str) -> int:
+    """
+    Byte length of `text` once JSON-escaped the way leader_fn serializes it (ensure_ascii=True).
+    Control chars, quotes, backslashes and non-ASCII all count at their ESCAPED cost (a control
+    char is `\\u0001` — six bytes), so this is the string's real on-chain footprint, not its
+    character count.
+    """
+    return len(json.dumps(text)) - 2  # minus the two surrounding quotes json.dumps adds
+
+
 def _clip(text: str, limit: int) -> str:
-    if len(text) <= limit:
+    """
+    Cap `text` so its JSON-ENCODED size is at most `limit` bytes — NOT its character count. This is
+    what actually bounds a check's on-chain footprint. Capping characters is exploitable: a repo can
+    stuff control chars or escape sequences that each cost up to six encoded bytes, inflating a field
+    ~5x past its intended budget and re-jamming the contract's reads in a couple of writes. Capping
+    encoded size closes that — the adversarial payload lands in the same budget as normal content.
+    """
+    if _encoded_len(text) <= limit:
         return text
-    return text[:limit] + "…[truncated]"
+    budget = limit - _encoded_len(_TRUNCATION_MARKER)
+    if budget <= 0:
+        return _TRUNCATION_MARKER  # degenerate: caps are far larger than the marker, so unreachable
+    # Encoded length is monotonic in prefix length, so binary-search the longest prefix that fits
+    # rather than re-encoding character by character.
+    lo, hi = 0, len(text)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if _encoded_len(text[:mid]) <= budget:
+            lo = mid
+        else:
+            hi = mid - 1
+    return text[:lo] + _TRUNCATION_MARKER
 
 
 def _evidence_hash(evidence: dict) -> str:

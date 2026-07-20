@@ -31,6 +31,10 @@ NODE_BATCH_CAP = 100_000
 _TRUNC = "…[truncated]"  # what _clip appends; "…" is 3 bytes UTF-8
 
 
+def _encoded_len(text: str) -> int:
+    return len(json.dumps(text)) - 2
+
+
 def load_caps() -> dict:
     """Parse the _MAX_* caps out of the contract source so this never drifts from the real values."""
     src = CONTRACT.read_text(encoding="utf-8")
@@ -48,9 +52,24 @@ def load_caps() -> dict:
 
 
 def _clipped(fill: str, limit: int) -> str:
-    """Simulate _clip(raw, limit) for raw LONGER than the cap: worst case, incl. the marker."""
-    body = (fill * ((limit // len(fill)) + 1))[:limit]
-    return body + _TRUNC
+    """
+    Mirror contracts/provenance.py::_clip EXACTLY: cap on JSON-encoded bytes, not characters, so the
+    measurement reflects the real on-chain footprint. `fill` is repeated well past the byte budget
+    (worst case a control char costs 6 encoded bytes) and then clipped, so every profile — ASCII or
+    adversarial — lands at ~`limit` encoded bytes, which is the whole point of the fix.
+    """
+    text = fill * (limit + 2)  # always exceeds `limit` encoded bytes, for any fill
+    if _encoded_len(text) <= limit:
+        return text
+    budget = limit - _encoded_len(_TRUNC)
+    lo, hi = 0, len(text)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if _encoded_len(text[:mid]) <= budget:
+            lo = mid
+        else:
+            hi = mid - 1
+    return text[:lo] + _TRUNC
 
 
 def leader_result_bytes(caps: dict, fill: str) -> int:

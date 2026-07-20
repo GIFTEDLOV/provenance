@@ -46,15 +46,18 @@ def test_typical_eq_output_stays_in_the_single_digit_kb_range():
     assert eq < 9_000, f"typical eq-output is {eq} bytes; trim the evidence/reasoning caps"
 
 
-def test_adversarial_escaping_is_documented_as_a_griefing_ceiling():
-    """A repo can inflate its on-chain footprint ~5x by stuffing control chars, because _clip caps
-    CHARACTER count, not JSON-encoded bytes. This is a known limitation (a repo full of control
-    chars would also be near-unjudgeable), tracked as the encoded-size-cap hardening follow-up.
-    This test pins the current behaviour so the follow-up has a baseline and can't regress silently."""
-    worst = _per_tx(PROFILES["adversarial control chars"])
-    # Today this jams the contract in ~2 checks. The follow-up (cap on encoded size) must bring it
-    # back toward the typical case; until then, this documents the exposure rather than hiding it.
-    assert worst > NODE_BATCH_CAP // 3, (
-        "adversarial escaping no longer inflates the payload — if you added an encoded-size cap, "
-        "update this test and diagnostics to reflect the fix"
+def test_adversarial_escaping_cannot_inflate_past_the_normal_budget():
+    """
+    THE griefing guard. _clip caps on JSON-ENCODED bytes, so control chars / escape sequences can no
+    longer blow up a field's on-chain footprint. A repo stuffed with control chars (each ~6 encoded
+    bytes) must now fit ~the SAME number of checks as ordinary content — not jam the contract in ~2,
+    which is what a character-count cap allowed. We require the adversarial budget to be within one
+    check of typical AND to clear the same floor.
+    """
+    typical = NODE_BATCH_CAP // _per_tx(PROFILES["typical source (10% \\n)"])
+    adversarial = NODE_BATCH_CAP // _per_tx(PROFILES["adversarial control chars"])
+    assert adversarial >= typical - 1, (
+        f"adversarial content still inflates the payload: {adversarial} checks vs {typical} typical; "
+        f"_clip must cap on encoded bytes, not characters"
     )
+    assert adversarial >= _MIN_CHECKS_TYPICAL
