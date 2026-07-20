@@ -1,0 +1,12 @@
+{
+  "network": "testnet_bradbury",
+  "chain_id": 4221,
+  "rpc": "https://rpc-bradbury.genlayer.com",
+  "directory_address": "0x12da78729ED83D12f5f406f235A377A1f21E390F",
+  "points_at": "0x4888CF20Af38D2a7b56aB39b569e64dFB001974f",
+  "deploy_tx": "0xbd329316193495edd057d4d4f7d00275437ccee45d43aa7aaba1c398d3f4b3bc",
+  "deployer": "0x456Ccff0d33463E1834F724C5C5971D6cff6f1dc",
+  "deployed_at": "2026-07-19T23:37:30.970212Z",
+  "deploy_status": "ACCEPTED",
+  "note": "SDK get_transaction crashed while polling (_decode_triggered_txs KeyError); deploy itself reached ACCEPTED/AGREE, confirmed via consensus data contract."
+}
