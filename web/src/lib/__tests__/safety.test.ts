@@ -27,20 +27,27 @@ const RECORD: CheckRecord = {
 };
 
 describe("production read configuration", () => {
-  it("uses the Bradbury V2 contract configuration", () => {
-    expect(CONTRACT_ADDRESS).toBe("0x1d0034c27bA7491B96491d6Bc3896229F22209F4");
+  it("uses the Bradbury V3 contract configuration", () => {
+    expect(CONTRACT_ADDRESS).toBe("0x4888CF20Af38D2a7b56aB39b569e64dFB001974f");
     expect(CHAIN_ID).toBe(4221);
     expect(new URL(RPC_URL).hostname).toBe("rpc-bradbury.genlayer.com");
   });
 
   it("serializes gen_call data as a GenLayer transaction payload", () => {
-    const req = buildGenCallRequest("get_check_by_url", ["https://github.com/GIFTEDLOV/verifyai"], "test-read");
+    const req = buildGenCallRequest("get_check_by_url", ["https://github.com/GIFTEDLOV/verifyai"], 7);
     const call = req.params[0];
     expect(req.method).toBe("gen_call");
     expect(call.to).toBe(CONTRACT_ADDRESS);
     expect(call.data).toMatch(/^0xf8/i);
     expect(call.data).not.toMatch(/^0x1604/i);
     expect(call.transaction_hash_variant).toBe("latest-nonfinal");
+  });
+
+  it("uses an INTEGER json-rpc id — Bradbury rejects string ids with a -32700 parse error", () => {
+    // Regression guard: a string id (e.g. Date.now().toString(36)) makes every browser read fail
+    // with 'cannot unmarshal string into Go struct field Request.id of type int'.
+    expect(typeof buildGenCallRequest("get_check_count").id).toBe("number");
+    expect(Number.isInteger(buildGenCallRequest("get_check_count").id)).toBe(true);
   });
 });
 

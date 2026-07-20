@@ -15,7 +15,7 @@ import type { CheckRecord, Project, ReadIssueDetails, StoredCheck, TxState } fro
 import { resolveFromError, resolveFromValue } from "./storedCheck";
 
 export const CONTRACT_ADDRESS = (process.env.NEXT_PUBLIC_CONTRACT_ADDRESS ??
-  "0x1d0034c27bA7491B96491d6Bc3896229F22209F4") as `0x${string}`;
+  "0x4888CF20Af38D2a7b56aB39b569e64dFB001974f") as `0x${string}`;
 export const CHAIN_ID = Number(process.env.NEXT_PUBLIC_CHAIN_ID ?? 4221);
 export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL ?? "https://rpc-bradbury.genlayer.com";
 
@@ -76,7 +76,7 @@ export async function resolveActiveContract(signal?: AbortSignal): Promise<`0x${
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         jsonrpc: "2.0",
-        id: "directory",
+        id: nextRpcId(), // integer — Bradbury rejects string ids
         method: "gen_call",
         params: [
           {
@@ -106,13 +106,19 @@ export async function resolveActiveContract(signal?: AbortSignal): Promise<`0x${
   return CONTRACT_ADDRESS;
 }
 
-export function buildGenCallRequest(method: string, args: Arg[] = [], requestId: string | number = 1) {
+// Monotonic INTEGER JSON-RPC id. The Bradbury node rejects string ids with a -32700 parse error
+// ("cannot unmarshal string into Go struct field Request.id of type int") — non-compliant with the
+// JSON-RPC 2.0 spec, which allows string ids, but we have to accommodate it or every read fails.
+let _rpcId = 0;
+const nextRpcId = (): number => (_rpcId = (_rpcId % 2_000_000_000) + 1);
+
+export function buildGenCallRequest(method: string, args: Arg[] = [], requestId: number = nextRpcId()) {
   const encoded = abi.calldata.encode({ method, args }) as Uint8Array;
   const data = abi.transactions.serialize([encoded, new Uint8Array([0])]);
 
   return {
     jsonrpc: "2.0",
-    id: requestId,
+    id: requestId, // MUST be an integer — see nextRpcId above
     method: "gen_call",
     params: [
       {
@@ -127,8 +133,9 @@ export function buildGenCallRequest(method: string, args: Arg[] = [], requestId:
 }
 
 async function genCall(method: string, args: Arg[] = [], signal?: AbortSignal): Promise<unknown> {
-  const requestId = Date.now().toString(36);
-  const requestBody = buildGenCallRequest(method, args, requestId);
+  const rpcId = nextRpcId();
+  const requestId = rpcId.toString(36); // human-facing handle for logs/details only
+  const requestBody = buildGenCallRequest(method, args, rpcId);
   const details = (category: string, message: string): ReadIssueDetails => ({
     category,
     rpcHostname: rpcHostname(),
