@@ -81,6 +81,14 @@ def test_first_submission_to_empty_registry_is_original_and_registers(direct_vm,
     assert record["most_resembles_url"] == ""
     assert record["repo_url"] == ESCROW_URL
 
+    # V3: the verdict record carries a hash of the judged evidence (provenance/audit), not the raw
+    # bytes. Format is "sha256:" + 64 hex chars. This proves the field is populated and well-formed;
+    # its stability for identical evidence is covered in test_evidence_hash.py.
+    ev_hash = record["evidence_hash"]
+    assert ev_hash.startswith("sha256:")
+    assert len(ev_hash) == len("sha256:") + 64
+    assert all(c in "0123456789abcdef" for c in ev_hash[len("sha256:"):])
+
 
 # ---------------------------------------------------------------------------
 # 2 — a second, genuinely different repo

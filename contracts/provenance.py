@@ -23,6 +23,7 @@ Consensus design (the part that matters):
     and validator normalize incoherent LLM output the same way.
 """
 
+import hashlib
 import json
 
 from genlayer import *
@@ -46,14 +47,24 @@ VERDICT_LIKELY_COPY = "LIKELY_COPY"
 _VERDICTS = (VERDICT_ORIGINAL, VERDICT_DERIVATIVE, VERDICT_LIKELY_COPY)
 
 # ---------------------------------------------------------------------------
-# Evidence caps. The fetched repo travels inside the leader's result to every
-# validator, so it must stay small and bounded or consensus payloads blow up.
+# Evidence caps. The fetched repo travels inside the leader's non-det RESULT to
+# every validator (so they re-judge the SAME bytes) AND is recorded permanently
+# on-chain as that transaction's eq-block output. The second fact is the binding
+# constraint: GenLayer reconstructs a contract's state by batch-fetching ALL of
+# its accepted transactions, and the node's read reverts once their aggregate
+# size crosses a cap (~100KB on Bradbury). Every check_repo write therefore adds
+# its evidence to that batch forever. V3 trims these caps so a typical repo's transaction is ~11KB
+# on-chain (measured — scripts/payload_budget.py), buying ~9 checks before the unpaginated read
+# re-jams, versus ~6 at the old caps. Payload-shrink is only a stopgap: the ~3.5KB structural floor
+# per tx means no cap setting reaches "many" checks — the real fix is node-side (see
+# diagnostics/BRADBURY_STATE_READ.md) or contract rotation.
+# Do NOT raise these without re-running scripts/payload_budget.py.
 # ---------------------------------------------------------------------------
 
-_MAX_README_CHARS = 6000
-_MAX_FILE_CHARS = 5000
-_MAX_CODE_FILES = 3
-_MAX_DESCRIPTION_CHARS = 300
+_MAX_README_CHARS = 1500
+_MAX_FILE_CHARS = 1200
+_MAX_CODE_FILES = 2
+_MAX_DESCRIPTION_CHARS = 150
 
 # Fingerprint field caps. Fingerprints are the corpus: every registered project's fingerprint is
 # fed into every future prompt, so the prompt grows with the registry. Capping fields at write
@@ -63,7 +74,7 @@ _MAX_TITLE_CHARS = 120
 _MAX_IDEA_CHARS = 400
 _MAX_INFRA_CHARS = 300
 _MAX_MECHANICS_CHARS = 400
-_MAX_REASONING_CHARS = 1200
+_MAX_REASONING_CHARS = 800
 
 _MAX_SCORE = 1000  # integer basis points; no floats anywhere on-chain
 
@@ -124,7 +135,13 @@ class Provenance(gl.Contract):
         # all judge against an identical corpus.
         snapshot = self._registry_snapshot()
 
-        judgment = _run_check(normalized, owner, repo, snapshot)
+        outcome = _run_check(normalized, owner, repo, snapshot)
+        judgment = outcome["judgment"]
+        # Store only a HASH of the evidence, never the raw bytes. The evidence already lives in the
+        # transaction's eq-output (so validators re-judged it and anyone can audit it there); copying
+        # it into contract state too would bloat both the state and every future read for no gain.
+        # The digest is enough to later prove exactly WHAT was judged.
+        evidence_hash = _evidence_hash(outcome["evidence"])
 
         # --- deterministic commit ---
         check_id = str(int(self.next_check_id))
@@ -167,6 +184,7 @@ class Provenance(gl.Contract):
             "most_resembles_url": resembles_url,
             "reasoning": str(judgment["reasoning"]),
             "registered": registered,
+            "evidence_hash": evidence_hash,
             "epoch": _tx_epoch(),
         }
         self.checks[check_id] = json.dumps(record, sort_keys=True)
@@ -321,7 +339,10 @@ def _run_check(normalized: str, owner: str, repo: str, snapshot: list) -> dict:
     # instead of being caught. validator_fn below already converts its own failures into False,
     # so that costs us nothing — but it is why the try/except blocks there must stay.
     result = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
-    return json.loads(result)["judgment"]
+    # Return BOTH halves. The deterministic commit needs the judgment to build the verdict record
+    # and the evidence to fingerprint-hash it. `result` is the AGREED leader output — identical on
+    # every node — so both the parse and the hash taken from it are deterministic.
+    return json.loads(result)
 
 
 def _error_message(res) -> str:
@@ -717,6 +738,17 @@ def _clip(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text
     return text[:limit] + "…[truncated]"
+
+
+def _evidence_hash(evidence: dict) -> str:
+    """
+    Stable sha256 over the leader's fetched evidence, stored on the verdict record for provenance.
+    It lets anyone later prove exactly WHAT bytes the validators judged, without the contract having
+    to keep those bytes in state. Canonical JSON (sorted keys, no whitespace) so the digest is
+    reproducible from the same evidence on any machine.
+    """
+    canonical = json.dumps(evidence, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _tx_epoch() -> str:

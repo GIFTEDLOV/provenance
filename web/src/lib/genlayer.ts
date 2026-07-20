@@ -19,6 +19,16 @@ export const CONTRACT_ADDRESS = (process.env.NEXT_PUBLIC_CONTRACT_ADDRESS ??
 export const CHAIN_ID = Number(process.env.NEXT_PUBLIC_CHAIN_ID ?? 4221);
 export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL ?? "https://rpc-bradbury.genlayer.com";
 
+/**
+ * Optional on-chain directory. When set, the app resolves the ACTIVE Provenance contract through it
+ * (see resolveActiveContract), so a contract rotation — forced by the Bradbury state-read limit,
+ * see diagnostics/BRADBURY_STATE_READ.md — is a one-line pointer update on-chain, not a redeploy of
+ * the frontend. Unset in dev/local; CONTRACT_ADDRESS is the fallback everywhere.
+ */
+export const DIRECTORY_ADDRESS = process.env.NEXT_PUBLIC_DIRECTORY_ADDRESS as
+  | `0x${string}`
+  | undefined;
+
 /** The SDK's own Bradbury preset, with our env RPC applied. */
 export const BRADBURY = {
   ...testnetBradbury,
@@ -45,6 +55,55 @@ export function rpcHostname(): string {
   } catch {
     return "configured RPC";
   }
+}
+
+let _resolvedActive: `0x${string}` | null = null;
+
+/**
+ * Resolve the active Provenance contract THROUGH the directory when one is configured, else fall
+ * back to CONTRACT_ADDRESS. Uses the same gen_call read path as everything else and never throws:
+ * a directory that is unreachable, jammed, or returns junk degrades to the static address rather
+ * than taking the app down. Cached for the session (rotations are rare and a reload re-resolves).
+ */
+export async function resolveActiveContract(signal?: AbortSignal): Promise<`0x${string}`> {
+  if (_resolvedActive) return _resolvedActive;
+  if (!DIRECTORY_ADDRESS) return CONTRACT_ADDRESS;
+  try {
+    const encoded = abi.calldata.encode({ method: "get_active", args: [] }) as Uint8Array;
+    const data = abi.transactions.serialize([encoded, new Uint8Array([0])]);
+    const res = await fetch(RPC_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: "directory",
+        method: "gen_call",
+        params: [
+          {
+            type: "read",
+            to: DIRECTORY_ADDRESS,
+            from: "0x0000000000000000000000000000000000000000",
+            data,
+            transaction_hash_variant: "latest-nonfinal",
+          },
+        ],
+      }),
+      signal,
+    });
+    const body = (await res.json()) as { result?: { data?: string } };
+    const hex = body?.result?.data;
+    if (typeof hex === "string" && hex.length > 2) {
+      const bytes = new Uint8Array((hex.slice(2).match(/.{1,2}/g) ?? []).map((b) => parseInt(b, 16)));
+      const active = abi.calldata.decode(bytes);
+      if (typeof active === "string" && /^0x[0-9a-fA-F]{40}$/.test(active)) {
+        _resolvedActive = active as `0x${string}`;
+        return _resolvedActive;
+      }
+    }
+  } catch {
+    // Any failure — network, jammed directory, malformed value — falls through to the static address.
+  }
+  return CONTRACT_ADDRESS;
 }
 
 export function buildGenCallRequest(method: string, args: Arg[] = [], requestId: string | number = 1) {

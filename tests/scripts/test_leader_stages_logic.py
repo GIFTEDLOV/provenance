@@ -34,9 +34,11 @@ def test_code_file_picker_prefers_contracts_and_core_extensions():
     assert "README.md" not in picked                 # readme handled separately
 
 
-def test_code_file_picker_caps_at_three():
+def test_code_file_picker_caps_at_the_file_limit():
+    # V3 trimmed the evidence caps to shrink each check's on-chain footprint (see
+    # scripts/payload_budget.py); the picker must honour the current MAX_FILES, whatever it is.
     paths = [f"contracts/c{i}.py" for i in range(10)]
-    assert len(L.pick_code_files(paths)) == L.MAX_FILES == 3
+    assert len(L.pick_code_files(paths)) == L.MAX_FILES == 2
 
 
 def test_picker_is_deterministic_for_the_same_tree():

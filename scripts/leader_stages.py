@@ -32,8 +32,8 @@ UA = "provenance-genlayer-originality-checker"
 GH = {"Accept": "application/vnd.github+json", "User-Agent": UA}
 RAW = {"User-Agent": UA}
 
-MAX_README, MAX_FILE, MAX_FILES = 6000, 5000, 3
-MAX_DESCRIPTION = 300
+MAX_README, MAX_FILE, MAX_FILES = 1500, 1200, 2
+MAX_DESCRIPTION = 150
 EXCLUDED = ("node_modules/", "/test", "tests/", "test_", "_test.", ".venv/", "venv/",
             "__pycache__/", "dist/", "build/", "vendor/", "migrations/", ".github/",
             "example/", "examples/", "docs/")
